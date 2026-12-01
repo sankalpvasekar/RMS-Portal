@@ -46,6 +46,9 @@ DATABASES = {
         'PASSWORD': os.getenv('CENTRAL_DB_PASSWORD', ''),
         'HOST': os.getenv('CENTRAL_DB_HOST', ''),
         'PORT': os.getenv('CENTRAL_DB_PORT', ''),
+        'OPTIONS': {
+            'timeout': 30.0,
+        },
     },
     'college_001': {
         'ENGINE': os.getenv('COLLEGE_001_DB_ENGINE', 'django.db.backends.sqlite3'),
@@ -54,6 +57,9 @@ DATABASES = {
         'PASSWORD': os.getenv('COLLEGE_001_DB_PASSWORD', ''),
         'HOST': os.getenv('COLLEGE_001_DB_HOST', ''),
         'PORT': os.getenv('COLLEGE_001_DB_PORT', ''),
+        'OPTIONS': {
+            'timeout': 30.0,
+        },
     },
 }
 DATABASE_ROUTERS = ['config.database_router.CollegeDatabaseRouter']

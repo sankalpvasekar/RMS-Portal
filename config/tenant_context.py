@@ -99,6 +99,8 @@ def register_college_database(college) -> str:
     database = base.copy()
     if database['ENGINE'].endswith('sqlite3'):
         database['NAME'] = str(college_database_path(college))
+        database.setdefault('OPTIONS', {})
+        database['OPTIONS'].setdefault('timeout', 30.0)
     else:
         database['NAME'] = college.db_name or alias
     settings.DATABASES[alias] = database
