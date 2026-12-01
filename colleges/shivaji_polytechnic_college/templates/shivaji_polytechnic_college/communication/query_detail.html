@@ -1,0 +1,52 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:academic_queries' %}" class="btn-link">&larr; Back to Queries</a>
+      <h1>{{ thread.subject }}</h1>
+      <p class="subtitle">{{ thread.offering.title }} &bull; Student: {{ thread.student.account.full_name }} &bull; Faculty: {{ thread.faculty.full_name }}</p>
+    </div>
+    <div>
+      <form method="post" style="display:inline;">
+        {% csrf_token %}
+        <input type="hidden" name="toggle_status" value="1">
+        <button type="submit" class="btn-sm">
+          Status: <strong>{{ thread.get_status_display }}</strong> (Click to Toggle)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Messages Conversation -->
+  <div class="card">
+    <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
+      {% for msg in messages_list %}
+        <div style="padding: 14px; border-radius: 8px; border: 1px solid #E2E8F0; {% if msg.is_faculty_reply %}background: #F0FDF4; border-left: 4px solid #16A34A; margin-left: 30px;{% else %}background: #F8FAFC; border-left: 4px solid #2563EB; margin-right: 30px;{% endif %}">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <strong>{{ msg.sender.full_name }} {% if msg.is_faculty_reply %}<span class="badge" style="background:#16A34A; color:white;">Faculty</span>{% else %}<span class="badge" style="background:#2563EB; color:white;">Student</span>{% endif %}</strong>
+            <small class="text-muted">{{ msg.created_at|date:"M d, H:i" }}</small>
+          </div>
+          <div style="color: #334155; line-height: 1.5;">{{ msg.body|linebreaks }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Reply Form -->
+    {% if can_reply %}
+      <div style="border-top: 1px solid #E2E8F0; padding-top: 18px;">
+        <h3>Reply to this thread</h3>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="reply" value="1">
+          <textarea name="body" rows="4" required placeholder="Type your reply here..." style="width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; box-sizing: border-box; margin-bottom: 12px;"></textarea>
+          <button type="submit" class="primary-button">Send Reply</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="empty-state">This query thread is closed.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

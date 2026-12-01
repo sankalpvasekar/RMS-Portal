@@ -1,0 +1,22 @@
+{
+  "name": "Shivaji Polytechnic College LMS",
+  "short_name": "SPC LMS",
+  "description": "Premium Multi-College Learning Management System",
+  "start_url": "/shivaji-polytechnic-college/login/",
+  "display": "standalone",
+  "background_color": "#102A43",
+  "theme_color": "#102A43",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/shivaji_polytechnic_college/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/shivaji_polytechnic_college/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

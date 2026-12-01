@@ -1,0 +1,13 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">LMS updates</p><h1>Quiz notifications</h1>
+<div class="account-list">
+{% for notification in notifications %}
+  <article {% if not notification.read_at %}class="unread-notification"{% endif %}>
+    <div><strong>{{ notification.message }}</strong><span>{{ notification.created_at }} · {{ notification.get_notification_type_display }}</span></div>
+    <a class="secondary-button" href="{% url 'college_001:student_quiz_detail' notification.quiz_id %}">Open quiz</a>
+    {% if not notification.read_at %}<form method="post" action="{% url 'college_001:quiz_notification_read' notification.id %}">{% csrf_token %}<button type="submit">Mark read</button></form>{% endif %}
+  </article>
+{% empty %}<p>No quiz notifications.</p>{% endfor %}
+</div>
+{% endblock %}

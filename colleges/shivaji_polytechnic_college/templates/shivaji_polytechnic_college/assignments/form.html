@@ -1,0 +1,4 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<h1>Manage assignment</h1><p>Instructions and references must be Google Drive links. Student submission files are stored privately.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button>Save assignment</button></form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>Extend quiz deadline · {{ quiz.title }}</h1>
+<section class="form-shell">
+  <p>Extensions apply to a selected division, or the entire course when no division is selected. Already finalized attempts will not be reopened.</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary-button" type="submit">Save extension</button></form>
+</section>
+<h2>Extension audit history</h2>
+<div class="table-wrap"><table><thead><tr><th>Scope</th><th>Previous close</th><th>New close</th><th>Reason</th><th>Extended by</th></tr></thead><tbody>
+{% for extension in extensions %}<tr><td>{{ extension.division.name|default:"Entire course" }}</td><td>{{ extension.previous_ends_at }}</td><td>{{ extension.new_ends_at }}</td><td>{{ extension.reason }}</td><td>{{ extension.extended_by.full_name }}</td></tr>
+{% empty %}<tr><td colspan="5">No extensions are recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

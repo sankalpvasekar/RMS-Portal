@@ -1,0 +1,43 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:academic_queries' %}" class="btn-link">&larr; Back to Queries</a>
+      <h1>Ask Faculty a Question</h1>
+      <p class="subtitle">Direct private academic inquiry to your course instructor</p>
+    </div>
+  </div>
+
+  <div class="card" style="max-width: 650px;">
+    <form method="post">
+      {% csrf_token %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <label>
+          <strong>Select Enrolled Course</strong>
+          <select name="offering" required style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;">
+            {% for o in offerings %}
+              <option value="{{ o.id }}">{{ o.code }} - {{ o.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          <strong>Query Subject / Topic</strong>
+          <input type="text" name="subject" required placeholder="e.g. Question on Unit 2 Quiz 1 explanation" style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;">
+        </label>
+
+        <label>
+          <strong>Your Message / Question</strong>
+          <textarea name="message" rows="5" required placeholder="Describe your doubt clearly..." style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;"></textarea>
+        </label>
+
+        <div>
+          <button type="submit" class="primary-button">Send Query to Faculty</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Assessment workspace</p><h1>Quizzes</h1></div>
+  <div class="inline-actions">
+    <a class="secondary-button" href="{% url 'college_001:question_bank' %}">Private question bank</a>
+    <a class="primary-button" href="{% url 'college_001:quiz_create' %}">Create quiz</a>
+  </div>
+</header>
+<div class="resource-grid">
+{% for quiz in quizzes %}
+  <article class="resource-card">
+    <span class="resource-type">{{ quiz.course_offering.code }} · {{ quiz.get_status_display }}</span>
+    <h2>{{ quiz.title }}</h2>
+    <p>{{ quiz.course_offering.title }}</p>
+    <p>{{ quiz.starts_at }} – {{ quiz.ends_at }}</p>
+    <div class="inline-actions">
+      <a class="primary-button" href="{% url 'college_001:quiz_manage' quiz.id %}">Manage quiz</a>
+      <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">Analytics</a>
+    </div>
+  </article>
+{% empty %}
+  <p>No quizzes have been created for your assigned courses.</p>
+{% endfor %}
+</div>
+{% endblock %}

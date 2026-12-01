@@ -1,0 +1,4 @@
+{% extends 'shivaji_polytechnic_college/learning_analytics/base.html' %}
+{% block analytics_content %}
+<h1>Create class session</h1><p>{{ offering.title }} &middot; {{ offering.program_class.name }}</p><section class="analytics-card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary-button">Create attendance register</button></form><p class="help">The register captures currently enrolled students. Overlapping sessions for the same class/division are blocked.</p></section>
+{% endblock %}

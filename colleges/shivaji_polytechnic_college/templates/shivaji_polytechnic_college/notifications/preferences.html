@@ -1,0 +1,64 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:notification_center' %}" class="btn-link">&larr; Back to Notifications</a>
+      <h1>Notification Preferences</h1>
+      <p class="subtitle">Customize which alerts and reminders you receive</p>
+    </div>
+  </div>
+
+  <div class="card" style="max-width: 650px;">
+    <form method="post">
+      {% csrf_token %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="in_app_enabled" {% if pref.in_app_enabled %}checked{% endif %}>
+          <div>
+            <strong>In-App Notifications</strong>
+            <small class="text-muted d-block">Enable notification center and badge alerts inside the portal.</small>
+          </div>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="quiz_reminders" {% if pref.quiz_reminders %}checked{% endif %}>
+          <div>
+            <strong>Quiz Reminders & Deadlines</strong>
+            <small class="text-muted d-block">Get alerts for upcoming quizzes and expiry deadlines.</small>
+          </div>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="assignment_reminders" {% if pref.assignment_reminders %}checked{% endif %}>
+          <div>
+            <strong>Assignment Reminders</strong>
+            <small class="text-muted d-block">Get reminders 24 hours and 1 hour before assignments close.</small>
+          </div>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="live_class_reminders" {% if pref.live_class_reminders %}checked{% endif %}>
+          <div>
+            <strong>Live Class Schedule Alerts</strong>
+            <small class="text-muted d-block">Receive notifications before scheduled live lectures begin.</small>
+          </div>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="announcement_alerts" {% if pref.announcement_alerts %}checked{% endif %}>
+          <div>
+            <strong>Official Announcements</strong>
+            <small class="text-muted d-block">Receive college and departmental broadcasts.</small>
+          </div>
+        </label>
+
+        <div style="margin-top: 10px;">
+          <button type="submit" class="primary-button">Save Preferences</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

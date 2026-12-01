@@ -1,0 +1,111 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="analytics-shell">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <span class="badge">Student Learning Analytics</span>
+      <h1>Performance & Progress Insights</h1>
+      <p class="subtitle">{{ student.account.full_name }} &bull; Division {{ student.division.name }}</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="?export=xlsx" class="btn-sm btn-primary">Export Excel</a>
+      <a href="?export=pdf" class="btn-sm btn-primary">Export PDF</a>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.overall_completion_pct }}%</span>
+      <span class="stat-text">Overall Course Completion</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.global_attendance_pct }}%</span>
+      <span class="stat-text">Overall Attendance</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.streak.current_streak }} Days</span>
+      <span class="stat-text">Active Study Streak</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.course_analytics|length }}</span>
+      <span class="stat-text">Active Enrolled Courses</span>
+    </div>
+  </div>
+
+  <!-- Course Wise Breakdown -->
+  <div class="analytics-card">
+    <h2>Course-wise Progress & Assessment Breakdown</h2>
+    <div class="table-wrap">
+      <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+        <thead>
+          <tr style="background: #102A43; color: white; text-align: left;">
+            <th style="padding: 10px;">Course</th>
+            <th style="padding: 10px;">Topic Progress</th>
+            <th style="padding: 10px;">Progress %</th>
+            <th style="padding: 10px;">Attendance %</th>
+            <th style="padding: 10px;">Avg Quiz %</th>
+            <th style="padding: 10px;">Avg Assignment %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in analytics.course_analytics %}
+            <tr style="border-bottom: 1px solid #E2E8F0;">
+              <td style="padding: 10px;"><strong>{{ c.offering.title }}</strong><br><small class="text-muted">{{ c.offering.code }}</small></td>
+              <td style="padding: 10px;">{{ c.completed_topics }} / {{ c.total_topics }} topics</td>
+              <td style="padding: 10px;"><strong style="color: #2563EB;">{{ c.completion_pct }}%</strong></td>
+              <td style="padding: 10px;"><span class="{% if c.attendance_pct < 75.0 %}shortage{% else %}good{% endif %}">{{ c.attendance_pct }}%</span></td>
+              <td style="padding: 10px;">{{ c.avg_quiz_score|default:"N/A" }}{% if c.avg_quiz_score %}%{% endif %}</td>
+              <td style="padding: 10px;">{{ c.avg_asg_score|default:"N/A" }}{% if c.avg_asg_score %}%{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" style="padding: 15px; text-align: center; color: #64748B;">No course analytics available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quiz & Assignment Trends -->
+  <div class="two-column-grid">
+    <div class="analytics-card">
+      <h2>Published Quiz Performance Trend</h2>
+      {% if analytics.quiz_trend %}
+        <ul class="item-list">
+          {% for q in analytics.quiz_trend %}
+            <li class="item-row">
+              <div>
+                <strong>{{ q.label }}</strong>
+                <small class="text-muted d-block">{{ q.date }}</small>
+              </div>
+              <span class="badge" style="font-size: 1rem; color: #16A34A;">{{ q.score }}%</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state">No published quiz results yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="analytics-card">
+      <h2>Published Assignment Performance Trend</h2>
+      {% if analytics.asg_trend %}
+        <ul class="item-list">
+          {% for a in analytics.asg_trend %}
+            <li class="item-row">
+              <div>
+                <strong>{{ a.label }}</strong>
+                <small class="text-muted d-block">{{ a.date }}</small>
+              </div>
+              <span class="badge" style="font-size: 1rem; color: #2563EB;">{{ a.score }}%</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state">No published assignment results yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

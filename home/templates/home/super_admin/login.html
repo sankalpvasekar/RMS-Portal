@@ -1,0 +1,143 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}Super Admin sign in | Rise LMS Central{% endblock %}
+{% block body %}
+<style>
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+  .form-group {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .password-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .password-input-group input {
+    padding-right: 44px !important;
+  }
+  .password-toggle-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #526174;
+    border-radius: 4px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+    z-index: 5;
+  }
+  .password-toggle-btn:hover {
+    color: #102A43;
+    background-color: #f0f4f8;
+  }
+  .field-error-text {
+    color: #a61b1b;
+    font-size: 13px;
+    margin-top: 4px;
+  }
+</style>
+
+<main class="login-layout">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="login-brand">
+      <span class="brand-mark">R</span>
+      <span>
+        <span class="brand-name">Rise LMS</span>
+        <span class="brand-caption">Central administration</span>
+      </span>
+    </div>
+    <p class="eyebrow">Secure platform access</p>
+    <h1 id="login-title">Welcome back</h1>
+    <p class="intro">Sign in to manage colleges, administrator access, and platform support.</p>
+    <form method="post" autocomplete="on">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}"><strong>{{ form.username.label }}:</strong></label>
+        {{ form.username }}
+        {% if form.username.errors %}
+          <div class="field-error-text">{{ form.username.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password.id_for_label }}"><strong>{{ form.password.label }}:</strong></label>
+        <div class="password-input-group">
+          {{ form.password }}
+          <button type="button" class="password-toggle-btn" id="togglePasswordBtn" aria-label="Show password" title="Toggle password visibility">
+            <!-- Eye icon -->
+            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <!-- Eye-off icon -->
+            <svg class="eye-off-icon" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+        {% if form.password.errors %}
+          <div class="field-error-text">{{ form.password.errors }}</div>
+        {% endif %}
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="form-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <button class="button" type="submit" style="width: 100%; margin-top: 12px; cursor: pointer;">Sign in</button>
+    </form>
+  </section>
+</main>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const passwordInput = document.getElementById('id_password');
+    const toggleBtn = document.getElementById('togglePasswordBtn');
+
+    if (passwordInput) {
+      passwordInput.removeAttribute('disabled');
+      passwordInput.removeAttribute('readonly');
+      passwordInput.addEventListener('paste', function (e) {
+        e.stopPropagation();
+      });
+    }
+
+    if (passwordInput && toggleBtn) {
+      const eyeIcon = toggleBtn.querySelector('.eye-icon');
+      const eyeOffIcon = toggleBtn.querySelector('.eye-off-icon');
+
+      toggleBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (passwordInput.type === 'password') {
+          passwordInput.type = 'text';
+          if (eyeIcon) eyeIcon.style.display = 'none';
+          if (eyeOffIcon) eyeOffIcon.style.display = 'inline-block';
+          toggleBtn.setAttribute('aria-label', 'Hide password');
+          toggleBtn.setAttribute('title', 'Hide password');
+        } else {
+          passwordInput.type = 'password';
+          if (eyeIcon) eyeIcon.style.display = 'inline-block';
+          if (eyeOffIcon) eyeOffIcon.style.display = 'none';
+          toggleBtn.setAttribute('aria-label', 'Show password');
+          toggleBtn.setAttribute('title', 'Show password');
+        }
+        passwordInput.focus();
+      });
+    }
+  });
+</script>
+{% endblock %}

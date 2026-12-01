@@ -1,0 +1,81 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:student_workspace' %}" class="btn-link">&larr; Back to Workspace</a>
+      <h1>Study Planner & Goals</h1>
+      <p class="subtitle">Set and track daily and weekly study targets</p>
+    </div>
+  </div>
+
+  <div class="two-column-grid">
+    <div class="column">
+      <div class="card">
+        <h2>Add New Goal</h2>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="primary-button">Save Goal</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="card">
+        <h2>Daily Goals</h2>
+        {% if daily_goals %}
+          <ul class="item-list">
+            {% for g in daily_goals %}
+              <li class="item-row {% if g.is_completed %}item-completed{% endif %}">
+                <div>
+                  <strong>{{ g.title }}</strong>
+                  <div class="text-muted"><small>Target: {{ g.target_date }}</small></div>
+                  {% if g.description %}<p>{{ g.description }}</p>{% endif %}
+                </div>
+                {% if not g.is_completed %}
+                  <form method="post" action="{% url 'college_001:toggle_goal_complete' g.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                  </form>
+                {% else %}
+                  <span class="tag-done">&#x2714; Completed</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-state">No daily goals yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Weekly Goals</h2>
+        {% if weekly_goals %}
+          <ul class="item-list">
+            {% for g in weekly_goals %}
+              <li class="item-row {% if g.is_completed %}item-completed{% endif %}">
+                <div>
+                  <strong>{{ g.title }}</strong>
+                  <div class="text-muted"><small>Target: {{ g.target_date }}</small></div>
+                  {% if g.description %}<p>{{ g.description }}</p>{% endif %}
+                </div>
+                {% if not g.is_completed %}
+                  <form method="post" action="{% url 'college_001:toggle_goal_complete' g.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                  </form>
+                {% else %}
+                  <span class="tag-done">&#x2714; Completed</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-state">No weekly goals yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

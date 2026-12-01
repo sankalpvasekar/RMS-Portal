@@ -1,0 +1,61 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Campus Communication</span>
+      <h1>Announcements & Circulars</h1>
+      <p class="subtitle">Official broadcasts for Shivaji Polytechnic College</p>
+    </div>
+    {% if can_post %}
+      <a href="{% url 'college_001:create_announcement' %}" class="btn-sm btn-primary">+ New Announcement</a>
+    {% endif %}
+  </div>
+
+  <!-- Search & Scope Filters -->
+  <div class="card" style="padding: 14px 20px; margin-bottom: 20px;">
+    <form method="get" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <input type="text" name="q" value="{{ search_query }}" placeholder="Search announcements..." style="padding: 6px 12px; border: 1px solid #CBD5E1; border-radius: 6px; min-width: 250px;">
+      <select name="scope" style="padding: 6px 12px; border: 1px solid #CBD5E1; border-radius: 6px;">
+        <option value="">All Scopes</option>
+        <option value="college" {% if selected_scope == 'college' %}selected{% endif %}>College-Wide</option>
+        <option value="department" {% if selected_scope == 'department' %}selected{% endif %}>Department</option>
+        <option value="course" {% if selected_scope == 'course' %}selected{% endif %}>Course</option>
+      </select>
+      <button type="submit" class="btn-sm btn-primary">Filter</button>
+      {% if search_query or selected_scope %}
+        <a href="{% url 'college_001:announcements' %}" class="btn-link">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card">
+    {% if announcements %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {% for a in announcements %}
+          <div style="border: 1px solid #E2E8F0; border-radius: 10px; padding: 18px; background: {% if a.is_pinned %}#FFFDF5; border-left: 4px solid #F59E0B;{% else %}white;{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="badge">{{ a.get_scope_display }}</span>
+                {% if a.department %}<span class="badge" style="background: #E2E8F0;">{{ a.department.code }}</span>{% endif %}
+                {% if a.offering %}<span class="badge" style="background: #E0E7FF;">{{ a.offering.code }}</span>{% endif %}
+                {% if a.is_pinned %}<span style="color: #D97706; font-size: 0.85rem; font-weight: 600;">&#x1F4CC; Pinned</span>{% endif %}
+              </div>
+              <small class="text-muted">{{ a.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+            <h2 style="margin: 0 0 10px 0; font-size: 1.25rem; color: #102A43;">{{ a.title }}</h2>
+            <div style="color: #334155; line-height: 1.6; font-size: 0.95rem;">{{ a.content|linebreaks }}</div>
+            <div style="margin-top: 12px; font-size: 0.85rem; color: #64748B;">
+              Posted by <strong>{{ a.author.full_name }}</strong> ({{ a.author.get_role_display }})
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No announcements match your search criteria.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

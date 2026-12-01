@@ -1,0 +1,19 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>Short-answer grading · {{ quiz.title }}</h1>
+<div class="resource-grid">
+{% for answer in answers %}
+  <article class="form-shell">
+    <span class="resource-type">{{ answer.attempt_question.attempt.student.account.full_name }} · Attempt {{ answer.attempt_question.attempt.attempt_number }}</span>
+    <h2>{{ answer.attempt_question.question_snapshot.prompt }}</h2>
+    <p class="student-answer">{{ answer.answer|default:"(No response)" }}</p>
+    <p>Maximum: {{ answer.attempt_question.points }} points</p>
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="answer_id" value="{{ answer.id }}">
+      {{ answer.grade_form.as_p }}
+      <button class="primary-button" type="submit">Save grade</button>
+    </form>
+  </article>
+{% empty %}<p>There are no submitted short answers awaiting grading.</p>{% endfor %}
+</div>
+{% endblock %}

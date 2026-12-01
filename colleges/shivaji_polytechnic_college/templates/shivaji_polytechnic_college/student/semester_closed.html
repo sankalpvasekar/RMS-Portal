@@ -1,0 +1,19 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<div style="max-width: 680px; margin: 40px auto; text-align: center; background: #fff; padding: 40px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+  <div style="font-size: 52px; margin-bottom: 16px;">🔒</div>
+  <p class="eyebrow" style="color: #64748b;">Academic Notice</p>
+  <h1 style="margin: 8px 0 16px; color: #1e293b; font-size: 26px;">Academic Semester Currently Closed</h1>
+  <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 24px;">
+    All active academic terms for the <strong>{{ profile.department.name }}</strong> department are currently closed by administration. 
+    Live course modules, quizzes, and daily attendance sessions are paused until the upcoming semester is reopened.
+  </p>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; text-align: left; margin-bottom: 24px;">
+    <p style="margin: 4px 0; font-size: 13px; color: #64748b;"><strong>Student:</strong> {{ account.full_name }}</p>
+    <p style="margin: 4px 0; font-size: 13px; color: #64748b;"><strong>Registered Phone:</strong> {{ account.phone_number|default:profile.phone }}</p>
+    <p style="margin: 4px 0; font-size: 13px; color: #64748b;"><strong>Department:</strong> {{ profile.department.name }} ({{ profile.department.code }})</p>
+    <p style="margin: 4px 0; font-size: 13px; color: #64748b;"><strong>Status:</strong> Your academic history, completed credits, and transcripts remain securely preserved.</p>
+  </div>
+  <a href="{% url 'college_001:dashboard' %}" class="primary-button" style="display: inline-block;">Return to Dashboard</a>
+</div>
+{% endblock %}

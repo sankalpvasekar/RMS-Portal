@@ -1,0 +1,850 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  /* SWISS / EDITORIAL STYLING - CENTRALIZED 3-SECTION ADMIN COMMAND CENTER */
+  .editorial-dashboard {
+    max-width: 1360px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #090d16;
+  }
+  .masthead {
+    border-bottom: 2px solid #090d16;
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .masthead .kicker {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin: 0 0 6px 0;
+  }
+  .masthead h1 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin: 0;
+    color: #090d16;
+  }
+  .masthead p.subtitle {
+    margin: 6px 0 0 0;
+    font-size: 14px;
+    color: #475569;
+  }
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  /* SECTION CARDS & CONTAINERS */
+  .section-container {
+    background: #ffffff;
+    border: 1.5px solid #090d16;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 32px;
+    box-shadow: 0 2px 8px rgba(9, 13, 22, 0.04);
+  }
+  #section-academic-years {
+    border: 2px solid #6366f1;
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.07);
+  }
+  #section-academic-years .section-num {
+    background: linear-gradient(135deg, #4338ca, #6366f1);
+  }
+  #section-staff {
+    border: 2px solid #059669;
+    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.07);
+  }
+  #section-staff .section-num {
+    background: linear-gradient(135deg, #047857, #10b981);
+  }
+  #section-departments {
+    border: 2px solid #d97706;
+    box-shadow: 0 4px 16px rgba(217, 119, 6, 0.07);
+  }
+  #section-departments .section-num {
+    background: linear-gradient(135deg, #b45309, #f59e0b);
+  }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #e2e8f0;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: #090d16;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    border-radius: 6px;
+  }
+  .section-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #090d16;
+    margin: 0;
+  }
+  .section-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin: 3px 0 0 0;
+  }
+
+  /* 2-COLUMN SPLIT INSIDE SECTION (CONTENT vs CREATION FORM) */
+  .section-split {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .section-split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* FORM CARD */
+  .form-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .form-card h4 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #090d16;
+  }
+  .form-card p.form-desc {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .form-card input[type="text"],
+  .form-card input[type="email"],
+  .form-card input[type="password"],
+  .form-card input[type="date"],
+  .form-card select {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 13px;
+    background: #ffffff;
+    box-sizing: border-box;
+  }
+  .form-card label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+
+  /* ACADEMIC YEARS CARDS GRID */
+  .years-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .year-card {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+  }
+  .year-card:hover {
+    border-color: #090d16;
+    box-shadow: 0 4px 12px rgba(9, 13, 22, 0.06);
+  }
+  .year-card.active-year {
+    border: 2.5px solid #16a34a;
+    background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+    border-top: 6px solid #15803d;
+    box-shadow: 0 6px 18px rgba(22, 163, 74, 0.18);
+  }
+  .year-card.closed-year {
+    border: 2.5px solid #dc2626;
+    background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+    border-top: 6px solid #991b1b;
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.18);
+  }
+  .year-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .badge-active {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: #10b981;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+  }
+  .badge-closed {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+  }
+  .year-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #090d16;
+    margin-bottom: 4px;
+  }
+  .year-dates {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 16px;
+  }
+  .year-card-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(0,0,0,0.06);
+  }
+
+  /* BUTTON STYLING */
+  .btn-enter-year {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 5px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 6px rgba(30, 27, 75, 0.2);
+  }
+  .btn-enter-year:hover {
+    background: #1e1b4b;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .btn-close-toggle {
+    background: #ef4444;
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.25);
+    transition: all 0.15s ease;
+  }
+  .btn-close-toggle:hover {
+    background: #dc2626;
+  }
+  .btn-open-toggle {
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+    transition: all 0.15s ease;
+  }
+  .btn-open-toggle:hover {
+    background: #059669;
+  }
+
+  /* STAFF DIRECTORY TABLE */
+  .staff-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .staff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+  .staff-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .staff-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #090d16;
+  }
+  .staff-table tr:last-child td {
+    border-bottom: none;
+  }
+  .role-badge {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .role-admin { background: #090d16; color: #ffffff; }
+  .role-hod { background: #047857; color: #ffffff; }
+  .role-faculty { background: #475569; color: #ffffff; }
+
+  /* DEPARTMENTS GRID */
+  .depts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .dept-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 16px;
+    transition: all 0.15s ease;
+  }
+  .dept-box:hover {
+    border-color: #090d16;
+    box-shadow: 0 4px 10px rgba(9, 13, 22, 0.05);
+  }
+  .dept-box-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .dept-code-tag {
+    font-size: 12px;
+    font-weight: 800;
+    background: #090d16;
+    color: #ffffff;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .dept-box-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #090d16;
+    margin-bottom: 6px;
+    line-height: 1.25;
+  }
+  .dept-box-hod {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 12px;
+  }
+  .dept-box-hod strong {
+    color: #090d16;
+  }
+</style>
+
+<div class="editorial-dashboard">
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div>
+      <p class="kicker">Institutional Administration &middot; {{ college.name }}</p>
+      <h1>College Admin Dashboard</h1>
+      <p class="subtitle">Centralized Institutional Management &middot; Academic Batches, Staff Directory, and Departments.</p>
+    </div>
+    <div class="header-actions">
+      <span class="badge-active">
+        🟢 {{ active_years|length }} Active Batches
+      </span>
+      <a href="{% url 'college_001:admin_academics' %}" class="btn-enter-year">
+        Open Full Academic Manager &rarr;
+      </a>
+    </div>
+  </header>
+
+  <!-- ============================================================== -->
+  <!-- DASHBOARD SECTION NAVIGATOR (ISOLATE SECTIONS ON DEMAND)       -->
+  <!-- ============================================================== -->
+  <div class="dashboard-section-nav" style="display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; background: #f8fafc; padding: 6px; border-radius: 8px; border: 1.5px solid #e2e8f0;">
+    <button type="button" class="sec-nav-btn" onclick="filterDashboardSection('all')" id="btn-sec-all" style="padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; border: none; cursor: pointer; background: #0f172a; color: #ffffff; display: inline-flex; align-items: center; gap: 6px;">
+      🔘 All Sections
+    </button>
+    <button type="button" class="sec-nav-btn" onclick="filterDashboardSection('years')" id="btn-sec-years" style="padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; border: 1.5px solid #cbd5e1; cursor: pointer; background: #ffffff; color: #334155; display: inline-flex; align-items: center; gap: 6px;">
+      📅 Section 1: Academic Years <span style="background: #e0e7ff; color: #4338ca; font-size: 11px; padding: 2px 6px; border-radius: 4px;">{{ academic_years|length }}</span>
+    </button>
+    <button type="button" class="sec-nav-btn" onclick="filterDashboardSection('staff')" id="btn-sec-staff" style="padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; border: 1.5px solid #cbd5e1; cursor: pointer; background: #ffffff; color: #334155; display: inline-flex; align-items: center; gap: 6px;">
+      👥 Section 2: Staff Directory <span style="background: #dcfce7; color: #15803d; font-size: 11px; padding: 2px 6px; border-radius: 4px;">{{ staff_members|length }}</span>
+    </button>
+    <button type="button" class="sec-nav-btn" onclick="filterDashboardSection('departments')" id="btn-sec-departments" style="padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; border: 1.5px solid #cbd5e1; cursor: pointer; background: #ffffff; color: #334155; display: inline-flex; align-items: center; gap: 6px;">
+      🏢 Section 3: Departments <span style="background: #fef3c7; color: #b45309; font-size: 11px; padding: 2px 6px; border-radius: 4px;">{{ departments|length }}</span>
+    </button>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- SECTION 1: ACADEMIC YEARS MANAGEMENT (FIFO / NEWEST FIRST) -->
+  <!-- ============================================================== -->
+  <section class="section-container" id="section-academic-years">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <span class="section-num">1</span>
+        <div>
+          <h2 class="section-title">Academic Years (Degree Cohort Batches)</h2>
+          <p class="section-subtitle">Ordered FIFO (newest first from database). Closing locks the year into read-only format without deleting any data.</p>
+        </div>
+      </div>
+      <div>
+        <span style="font-size: 12px; font-weight: 700; color: #475569;">
+          Total Batches: {{ academic_years|length }}
+        </span>
+      </div>
+    </div>
+
+    <div class="section-split">
+      <!-- LEFT: ACADEMIC YEARS LIST -->
+      <div>
+        <div class="years-grid">
+          {% for year in academic_years %}
+            <div class="year-card {% if year.is_active %}active-year{% else %}closed-year{% endif %}">
+              <div>
+                <div class="year-card-top">
+                  {% if year.is_active %}
+                    <span class="badge-active" style="font-size: 12px; font-weight: 900; background: #15803d; color: #ffffff; padding: 4px 12px; border-radius: 6px; box-shadow: 0 2px 6px rgba(21,128,61,0.3); display: inline-flex; align-items: center; gap: 5px;">
+                      🟢 YEAR IS OPEN
+                    </span>
+                  {% else %}
+                    <span class="badge-closed" style="font-size: 12px; font-weight: 900; background: #dc2626; color: #ffffff; padding: 4px 12px; border-radius: 6px; box-shadow: 0 2px 6px rgba(220,38,38,0.3); display: inline-flex; align-items: center; gap: 5px;">
+                      🔴 YEAR IS CLOSED
+                    </span>
+                  {% endif %}
+                  {% if year.is_current %}
+                    <span style="font-size: 10px; font-weight: 800; background: #090d16; color: #fff; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em;">DEFAULT CURRENT</span>
+                  {% endif %}
+                </div>
+                <div class="year-title" style="color: {% if year.is_active %}#064e3b{% else %}#7f1d1d{% endif %}; font-size: 20px; font-weight: 900; margin-top: 6px;">
+                  Academic Year {{ year.name }}
+                </div>
+                <div class="year-dates" style="color: {% if year.is_active %}#047857{% else %}#991b1b{% endif %}; font-weight: 600;">
+                  Cohort: {{ year.starts_on|date:"M Y" }} &rarr; {{ year.ends_on|date:"M Y" }}
+                </div>
+
+                <!-- EXPLICIT STATUS & ACTION INSTRUCTION -->
+                <div style="margin: 10px 0 14px 0; padding: 9px 12px; border-radius: 6px; background: rgba(255,255,255,0.75); border: 1.5px solid {% if year.is_active %}#86efac{% else %}#fca5a5{% endif %}; color: {% if year.is_active %}#14532d{% else %}#7f1d1d{% endif %}; font-size: 12px; font-weight: 700; line-height: 1.4;">
+                  {% if year.is_active %}
+                    🟢 <strong>Year is OPEN</strong> &mdash; Tap red button below to Close (locks data in read-only format)
+                  {% else %}
+                    🔴 <strong>Year is CLOSED / LOCKED</strong> &mdash; Tap green button below to Open
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="year-card-actions" style="border-top: 1.5px solid {% if year.is_active %}#86efac{% else %}#fca5a5{% endif %}; padding-top: 14px;">
+                <a href="{% url 'college_001:admin_academics' %}?year_id={{ year.id }}" class="btn-enter-year" style="{% if not year.is_active %}background: #475569;{% endif %}">
+                  {% if year.is_active %}Enter Academic Year &rarr;{% else %}View Year (Read-Only) &rarr;{% endif %}
+                </a>
+                <form method="post" action="{% url 'college_001:toggle_academic_year_status' year.id %}" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  {% if year.is_active %}
+                    <button type="submit" class="btn-close-toggle" style="background: #dc2626; color: #ffffff; padding: 7px 14px; font-size: 12px; font-weight: 800;" onclick="return confirm('Close Academic Year {{ year.name }}? Data will be safely locked in read-only format for faculty.');">
+                      🔒 Tap to Close Year
+                    </button>
+                  {% else %}
+                    <button type="submit" class="btn-open-toggle" style="background: #15803d; color: #ffffff; padding: 7px 14px; font-size: 12px; font-weight: 800;" onclick="return confirm('Re-open Academic Year {{ year.name }}?');">
+                      🟢 Tap to Open Year
+                    </button>
+                  {% endif %}
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <p style="color: #64748b; font-size: 13px;">No academic years created in database yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- RIGHT: CREATE ACADEMIC YEAR FORM -->
+      <div>
+        <div class="form-card">
+          <h4>+ Create Academic Year</h4>
+          <p class="form-desc">Define a new degree cohort batch (e.g. 2026-2030). Once created, it dynamically appears in the batches list above.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_academic_year">
+            <div>
+              <label for="id_name">Batch Name (e.g. 2026-2030):</label>
+              <input type="text" name="name" id="id_name" required placeholder="2026-2030">
+            </div>
+            <div>
+              <label for="id_starts_on">Starts On:</label>
+              <input type="date" name="starts_on" id="id_starts_on" required>
+            </div>
+            <div>
+              <label for="id_ends_on">Ends On:</label>
+              <input type="date" name="ends_on" id="id_ends_on" required>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+              <input type="checkbox" name="is_current" id="id_is_current" style="width: auto; margin: 0;">
+              <label for="id_is_current" style="margin: 0; font-size: 12px; text-transform: none;">Set as default current cohort</label>
+            </div>
+            <button type="submit" class="btn-enter-year" style="width: 100%; justify-content: center; padding: 10px;">
+              + Save Academic Year
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== -->
+  <!-- SECTION 2: STAFF MANAGEMENT (ADMIN, HOD, FACULTY) -->
+  <!-- ============================================================== -->
+  <section class="section-container" id="section-staff">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <span class="section-num">2</span>
+        <div>
+          <h2 class="section-title">Institutional Staff Management</h2>
+          <p class="section-subtitle">Admin provisions all 3 roles: Administrator, Head of Department (HOD), and Faculty Teacher.</p>
+        </div>
+      </div>
+      <div>
+        <span style="font-size: 12px; font-weight: 700; color: #475569;">
+          Total Staff: {{ staff_members|length }}
+        </span>
+      </div>
+    </div>
+
+    <div class="section-split">
+      <!-- LEFT: STAFF DIRECTORY TABLE -->
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px;">
+          <input type="text" id="staffSearchInput" placeholder="Search staff by name, email, or employee ID..." onkeyup="filterStaffTable()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; width: 100%; max-width: 400px;">
+          <span style="font-size: 12px; color: #64748b;">Showing {{ staff_members|length }} members</span>
+        </div>
+
+        <div class="staff-table-wrap">
+          <table class="staff-table" id="staffTable">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Phone Number</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for staff in staff_members %}
+                <tr>
+                  <td>
+                    <strong style="color: #090d16;">{{ staff.full_name }}</strong>
+                    <div style="font-size: 11px; color: #64748b;">{{ staff.email }}</div>
+                  </td>
+                  <td>
+                    {% if staff.role == 'admin' %}
+                      <span class="role-badge role-admin">Admin</span>
+                    {% elif staff.role == 'hod' %}
+                      <span class="role-badge role-hod">HOD</span>
+                    {% else %}
+                      <span class="role-badge role-faculty">Faculty</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if staff.department %}
+                      <span style="font-weight: 600;">{{ staff.department.code }}</span>
+                      <span style="font-size: 11px; color: #64748b; display: block;">{{ staff.department.name|truncatewords:3 }}</span>
+                    {% else %}
+                      <span style="color: #94a3b8; font-style: italic;">College Wide</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div style="font-weight: 600; color: #1e293b;">{{ staff.phone_number|default:"--" }}</div>
+                  </td>
+                  <td>
+                    {% if staff.is_active %}
+                      <span style="color: #047857; font-weight: 700; font-size: 12px;">● Active</span>
+                    {% else %}
+                      <span style="color: #dc2626; font-weight: 700; font-size: 12px;">● Inactive</span>
+                    {% endif %}
+                  </td>
+                  <td style="white-space: nowrap;">
+                    <form method="post" action="{% url 'college_001:toggle_account' staff.id %}" style="display: inline; margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" style="background: none; border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                        {% if staff.is_active %}Disable{% else %}Enable{% endif %}
+                      </button>
+                    </form>
+                    <details style="display: inline-block; position: relative; margin-left: 4px;">
+                      <summary style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-block;">
+                        🔑 PW
+                      </summary>
+                      <div style="position: absolute; right: 0; top: 26px; z-index: 50; background: #ffffff; border: 1.5px solid #090d16; border-radius: 6px; padding: 12px; width: 220px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                        <form method="post" action="{% url 'college_001:change_staff_password' staff.id %}">
+                          {% csrf_token %}
+                          <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px;">New Password:</label>
+                          <input type="password" name="new_password" required placeholder="New Password" style="width: 100%; padding: 4px 6px; font-size: 11px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 6px; box-sizing: border-box;">
+                          <button type="submit" class="primary-button" style="width: 100%; padding: 4px 8px; font-size: 11px;">Update Password</button>
+                        </form>
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">
+                    No staff accounts configured. Add a new staff member using the form.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT: CREATE STAFF FORM (ROLE, DEPARTMENT, NAME, EMAIL, PHONE, PASSWORD) -->
+      <div>
+        <div class="form-card">
+          <h4>+ Add Staff Member</h4>
+          <p class="form-desc">Admin can provision Admin, HOD, and Faculty accounts with login credentials.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_staff">
+            <div>
+              <label for="staff_role">Staff Role:</label>
+              <select name="role" id="staff_role" required>
+                <option value="faculty">Faculty (Teacher)</option>
+                <option value="hod">Head of Department (HOD)</option>
+                <option value="admin">College Administrator</option>
+              </select>
+            </div>
+            <div>
+              <label for="staff_department">Department (for HOD / Faculty):</label>
+              <select name="department" id="staff_department">
+                <option value="">-- College-Wide (No specific branch) --</option>
+                {% for dept in departments_list %}
+                  <option value="{{ dept.id }}">{{ dept.name }} ({{ dept.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="staff_full_name">Full Name:</label>
+              <input type="text" name="full_name" id="staff_full_name" required placeholder="Prof. Jane Doe">
+            </div>
+            <div>
+              <label for="staff_email">Email Address:</label>
+              <input type="email" name="email" id="staff_email" required placeholder="jdoe@college.edu">
+            </div>
+            <div>
+              <label for="staff_phone">Phone Number:</label>
+              <input type="text" name="phone_number" id="staff_phone" required placeholder="9876543210">
+            </div>
+            <div>
+              <label for="staff_password">Password:</label>
+              <input type="password" name="password" id="staff_password" required value="Pass@1470">
+            </div>
+            <button type="submit" class="btn-enter-year" style="width: 100%; justify-content: center; padding: 10px; background: #047857;">
+              + Create Staff Account
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== -->
+  <!-- SECTION 3: DEPARTMENT MANAGEMENT -->
+  <!-- ============================================================== -->
+  <section class="section-container" id="section-departments">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <span class="section-num">3</span>
+        <div>
+          <h2 class="section-title">Department Management</h2>
+          <p class="section-subtitle">Institutional academic branches (First Year, CSE, ENTC, MECH, etc.).</p>
+        </div>
+      </div>
+      <div>
+        <span style="font-size: 12px; font-weight: 700; color: #475569;">
+          Total Departments: {{ departments_list|length }}
+        </span>
+      </div>
+    </div>
+
+    <div class="section-split">
+      <!-- LEFT: DEPARTMENTS DIRECTORY -->
+      <div>
+        <div class="depts-grid">
+          {% for dept in departments_list %}
+            <div class="dept-box">
+              <div class="dept-box-top">
+                <span class="dept-code-tag">{{ dept.code }}</span>
+                <span style="font-size: 11px; color: #64748b; font-weight: 600;">
+                  {{ dept.faculty_count }} Faculty
+                </span>
+              </div>
+              <div class="dept-box-name">{{ dept.name }}</div>
+              <div class="dept-box-hod">
+                HOD:
+                {% if dept.hod %}
+                  <strong>{{ dept.hod.full_name }}</strong>
+                {% else %}
+                  <span style="color: #94a3b8; font-style: italic;">Unassigned</span>
+                {% endif %}
+              </div>
+              <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; color: #64748b;">
+                  {{ dept.all_semesters|length }} Terms Configured
+                </span>
+                <a href="{% url 'college_001:admin_academics' %}?dept_id={{ dept.id }}" style="font-size: 12px; font-weight: 700; color: #090d16; text-decoration: none;">
+                  Configure &rarr;
+                </a>
+              </div>
+            </div>
+          {% empty %}
+            <p style="color: #64748b; font-size: 13px;">No departments found.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- RIGHT: CREATE DEPARTMENT FORM -->
+      <div>
+        <div class="form-card">
+          <h4>+ Create Department</h4>
+          <p class="form-desc">Create a new institutional branch or department.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_department">
+            <div>
+              <label for="dept_name">Department Name:</label>
+              <input type="text" name="name" id="dept_name" required placeholder="Computer Science and Engineering">
+            </div>
+            <div>
+              <label for="dept_code">Department Code:</label>
+              <input type="text" name="code" id="dept_code" required placeholder="CSE">
+            </div>
+            <button type="submit" class="btn-enter-year" style="width: 100%; justify-content: center; padding: 10px;">
+              + Save Department
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+function filterStaffTable() {
+  const query = document.getElementById('staffSearchInput').value.toLowerCase();
+  const rows = document.querySelectorAll('#staffTable tbody tr');
+  rows.forEach(row => {
+    const text = row.innerText.toLowerCase();
+    row.style.display = text.includes(query) ? '' : 'none';
+  });
+}
+
+function filterDashboardSection(sec) {
+  const secYears = document.getElementById('section-academic-years');
+  const secStaff = document.getElementById('section-staff');
+  const secDepts = document.getElementById('section-departments');
+  const allBtns = document.querySelectorAll('.sec-nav-btn');
+
+  allBtns.forEach(b => {
+    b.style.background = '#ffffff';
+    b.style.color = '#334155';
+    b.style.borderColor = '#cbd5e1';
+  });
+
+  if (sec === 'years') {
+    if (secYears) secYears.style.display = 'block';
+    if (secStaff) secStaff.style.display = 'none';
+    if (secDepts) secDepts.style.display = 'none';
+    const b = document.getElementById('btn-sec-years');
+    if (b) { b.style.background = '#4338ca'; b.style.color = '#ffffff'; b.style.borderColor = '#4338ca'; }
+  } else if (sec === 'staff') {
+    if (secYears) secYears.style.display = 'none';
+    if (secStaff) secStaff.style.display = 'block';
+    if (secDepts) secDepts.style.display = 'none';
+    const b = document.getElementById('btn-sec-staff');
+    if (b) { b.style.background = '#047857'; b.style.color = '#ffffff'; b.style.borderColor = '#047857'; }
+  } else if (sec === 'departments') {
+    if (secYears) secYears.style.display = 'none';
+    if (secStaff) secStaff.style.display = 'none';
+    if (secDepts) secDepts.style.display = 'block';
+    const b = document.getElementById('btn-sec-departments');
+    if (b) { b.style.background = '#b45309'; b.style.color = '#ffffff'; b.style.borderColor = '#b45309'; }
+  } else {
+    if (secYears) secYears.style.display = 'block';
+    if (secStaff) secStaff.style.display = 'block';
+    if (secDepts) secDepts.style.display = 'block';
+    const b = document.getElementById('btn-sec-all');
+    if (b) { b.style.background = '#0f172a'; b.style.color = '#ffffff'; b.style.borderColor = '#0f172a'; }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const params = new URLSearchParams(window.location.search);
+  const view = params.get('view');
+  const hash = window.location.hash;
+
+  if (view === 'years' || hash === '#section-academic-years') {
+    filterDashboardSection('years');
+  } else if (view === 'staff' || hash === '#section-staff') {
+    filterDashboardSection('staff');
+  } else if (view === 'departments' || hash === '#section-departments') {
+    filterDashboardSection('departments');
+  } else {
+    filterDashboardSection('all');
+  }
+});
+</script>
+{% endblock %}

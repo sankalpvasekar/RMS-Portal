@@ -1,0 +1,4 @@
+{% extends 'shivaji_polytechnic_college/learning_analytics/base.html' %}
+{% block analytics_content %}
+<h1>{{ offering.title }} &middot; Attendance threshold</h1><section class="analytics-card"><form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><label>Minimum attendance %<input name="threshold" type="number" min="0" max="100" step="0.01" value="{{ threshold }}" required></label><label>Change reason<textarea name="reason" required></textarea></label><button class="primary-button">Save threshold</button></form></section><section class="analytics-card"><h2>Policy history</h2>{% for a in audits %}<p>{{ a.created_at }} &middot; {{ a.actor.full_name }} &middot; {{ a.old_threshold }}% &middot; {{ a.new_threshold }}% &middot; {{ a.reason }}</p>{% empty %}<p>Default threshold: 75%.</p>{% endfor %}</section>
+{% endblock %}

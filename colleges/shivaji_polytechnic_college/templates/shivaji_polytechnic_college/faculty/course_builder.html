@@ -1,0 +1,540 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  .builder-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 0 40px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .builder-header {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .builder-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+  }
+  .builder-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    margin: 0 0 4px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  /* Action Toolbar */
+  .builder-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 18px;
+  }
+  .btn-primary {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover {
+    background: #0369a1;
+  }
+  .btn-secondary {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+  .btn-preview {
+    background: #047857;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-preview:hover {
+    background: #065f46;
+  }
+  /* Section Accordion Cards */
+  .section-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .section-header {
+    background: #eff6ff;
+    border-bottom: 1px solid #dbeafe;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 200px;
+    user-select: none;
+  }
+  .section-chevron {
+    font-size: 13px;
+    color: #0284c7;
+    transition: transform 0.2s;
+  }
+  .section-card.collapsed .section-chevron {
+    transform: rotate(-90deg);
+  }
+  .section-card.collapsed .section-body {
+    display: none;
+  }
+  .section-title-text {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+  }
+  .section-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-add-item {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+  }
+  .btn-add-item:hover {
+    background: #0369a1;
+  }
+  .btn-delete-sec {
+    background: #ffffff;
+    border: 1px solid #fca5a5;
+    color: #dc2626;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-delete-sec:hover {
+    background: #fee2e2;
+  }
+  /* Items Inside Section */
+  .section-body {
+    padding: 6px 16px;
+  }
+  .item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .item-row:last-child {
+    border-bottom: none;
+  }
+  .item-row:hover {
+    background: #f8fafc;
+  }
+  .item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+  .item-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0284c7;
+    text-decoration: none;
+    word-break: break-word;
+  }
+  .item-title:hover {
+    text-decoration: underline;
+  }
+  .btn-delete-item {
+    background: none;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-delete-item:hover {
+    background: #fee2e2;
+  }
+  /* Modals */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-box {
+    background: #ffffff;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 90%;
+    padding: 22px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #94a3b8;
+    cursor: pointer;
+  }
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 5px;
+  }
+  .form-control {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .form-control:focus {
+    border-color: #0284c7;
+    outline: none;
+  }
+</style>
+
+<div class="builder-container">
+  {% if is_closed_year %}
+  <div style="background: #fffbeb; border: 1.5px solid #d97706; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px;">
+    <span style="font-size: 20px;">🔒</span>
+    <div>
+      <strong style="font-size: 13px; color: #92400e;">Archived Academic Year ({{ offering.academic_year.name }}) · Read-Only Mode</strong>
+      <p style="margin: 2px 0 0 0; font-size: 12px; color: #b45309;">All sections and materials are preserved for view-only reference.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Top Header Card -->
+  <div class="builder-header">
+    <div>
+      <p class="builder-eyebrow">{{ offering.code }} &middot; Batch {{ offering.academic_year.name }} &middot; {{ offering.semester.name }}</p>
+      <h1 class="builder-title">{{ offering.title }}</h1>
+      <span style="font-size: 12px; font-weight: 600; color: #64748b;">Department: {{ offering.department.name }} ({{ offering.department.code }})</span>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="{% url 'college_001:student_course' offering.id %}" target="_blank" class="btn-preview">
+        👁 View Student Perspective &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Action Toolbar -->
+  <div class="builder-toolbar">
+    <div style="display: flex; gap: 10px; align-items: center;">
+      {% if not is_closed_year %}
+      <button class="btn-primary" onclick="openModal('addSectionModal')">
+        + Add Section
+      </button>
+      {% endif %}
+    </div>
+    <div>
+      <button class="btn-secondary" id="toggleAllSectionsBtn" onclick="toggleAllSections()">
+        Collapse all
+      </button>
+    </div>
+  </div>
+
+  <!-- Sections List -->
+  <div id="sectionsList">
+    {% for unit in units %}
+    <div class="section-card" id="section-card-{{ unit.id }}">
+      <div class="section-header">
+        <div class="section-header-left" onclick="toggleSectionCard('{{ unit.id }}')">
+          <span class="section-chevron" id="sec-chevron-{{ unit.id }}">▼</span>
+          <h2 class="section-title-text">{{ unit.title }}</h2>
+        </div>
+
+        {% if not is_closed_year %}
+        <div class="section-actions">
+          <button class="btn-add-item" onclick="openAddResourceModal('{{ unit.id }}', '{{ unit.title|escapejs }}')">
+            + Add Material
+          </button>
+          <form method="post" style="display: inline; margin: 0;" onsubmit="return confirm('Delete section &quot;{{ unit.title|escapejs }}&quot; and all its files?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_unit">
+            <input type="hidden" name="unit_id" value="{{ unit.id }}">
+            <button type="submit" class="btn-delete-sec" title="Delete Section">🗑 Delete</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="section-body" id="sec-body-{{ unit.id }}">
+        <!-- Materials in this unit -->
+        {% for res in unit.unit_resources %}
+        <div class="item-row">
+          <div class="item-left">
+            {% if res.resource_type == 'excel' %}
+              <!-- Excel Icon -->
+              <svg class="item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+                <path d="M14 2V8H20" stroke="#16a34a" stroke-width="1.5"/>
+                <text x="7" y="18" fill="#15803d" font-size="6.5" font-weight="900" font-family="sans-serif">XLS</text>
+              </svg>
+            {% elif res.resource_type == 'pdf' or 'pdf' in res.title|lower or '.pdf' in res.drive_url|lower %}
+              <!-- PDF Icon -->
+              <svg class="item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+                <path d="M14 2V8H20" stroke="#ef4444" stroke-width="1.5"/>
+                <text x="7" y="18" fill="#dc2626" font-size="7" font-weight="900" font-family="sans-serif">PDF</text>
+              </svg>
+            {% else %}
+              <!-- Link Icon -->
+              <svg class="item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            {% endif %}
+            <a href="{% if res.drive_file_id|slice:":6" == "local:" %}{% url 'college_001:serve_resource_file' res.id %}{% else %}{{ res.drive_url }}{% endif %}" target="_blank" rel="noopener noreferrer" class="item-title">
+              {{ res.title }}
+            </a>
+          </div>
+          {% if not is_closed_year %}
+          <form method="post" style="display: inline; margin: 0;" onsubmit="return confirm('Delete &quot;{{ res.title|escapejs }}&quot;?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_resource">
+            <input type="hidden" name="resource_id" value="{{ res.id }}">
+            <button type="submit" class="btn-delete-item">🗑 Delete</button>
+          </form>
+          {% endif %}
+        </div>
+        {% empty %}
+        <p style="font-size: 12.5px; color: #94a3b8; padding: 12px 6px; margin: 0;">No materials added yet. Click <strong>+ Add Material</strong> above to add a link.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    <div style="background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 40px 20px; text-align: center;">
+      <span style="font-size: 32px; display: block; margin-bottom: 8px;">📖</span>
+      <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">No Sections Created Yet</h3>
+      <p style="margin: 0 0 16px 0; font-size: 13px; color: #64748b;">Click below to create your first section (e.g. <em>Unit 1</em>, <em>Question Bank</em>, <em>Subject Notes</em>).</p>
+      {% if not is_closed_year %}
+      <button class="btn-primary" onclick="openModal('addSectionModal')">
+        + Add Section
+      </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- MODAL: ADD SECTION (ONLY SECTION NAME) -->
+<div class="modal-overlay" id="addSectionModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">+ Add New Section</h3>
+      <button class="modal-close" onclick="closeModal('addSectionModal')">&times;</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_unit">
+      <div class="form-group">
+        <label>Section Name:</label>
+        <input type="text" name="title" required class="form-control" placeholder="e.g. Unit 1, Theory Question Bank, Model Answer Papers, Notes" autofocus>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button type="button" class="btn-secondary" onclick="closeModal('addSectionModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Create Section</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ADD MATERIAL (NAME & LINK ONLY) -->
+<div class="modal-overlay" id="addResourceModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title" id="resourceModalTitle">+ Add Material</h3>
+      <button class="modal-close" onclick="closeModal('addResourceModal')">&times;</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_resource">
+      <input type="hidden" name="unit_id" id="resource_target_unit_id">
+      <div class="form-group">
+        <label>Name:</label>
+        <input type="text" name="title" required class="form-control" placeholder="e.g. Unit 1 Notes, Question Bank, Syllabus">
+      </div>
+      <div class="form-group">
+        <label>Link:</label>
+        <input type="url" name="drive_url" id="resource_drive_url" required class="form-control" placeholder="https://...">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button type="button" class="btn-secondary" onclick="closeModal('addResourceModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let allSectionsCollapsed = false;
+
+  function toggleSectionCard(unitId) {
+    const card = document.getElementById('section-card-' + unitId);
+    if (card) {
+      card.classList.toggle('collapsed');
+      const chevron = document.getElementById('sec-chevron-' + unitId);
+      if (chevron) {
+        chevron.textContent = card.classList.contains('collapsed') ? '▶' : '▼';
+      }
+    }
+  }
+
+  function toggleAllSections() {
+    allSectionsCollapsed = !allSectionsCollapsed;
+    const cards = document.querySelectorAll('.section-card');
+    cards.forEach(card => {
+      if (allSectionsCollapsed) {
+        card.classList.add('collapsed');
+      } else {
+        card.classList.remove('collapsed');
+      }
+    });
+    document.querySelectorAll('.section-chevron').forEach(ch => {
+      ch.textContent = allSectionsCollapsed ? '▶' : '▼';
+    });
+    const btn = document.getElementById('toggleAllSectionsBtn');
+    if (btn) {
+      btn.textContent = allSectionsCollapsed ? 'Expand all' : 'Collapse all';
+    }
+  }
+
+  function openModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.classList.add('active');
+  }
+
+  function closeModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.classList.remove('active');
+  }
+
+  function openAddResourceModal(unitId, unitTitle) {
+    document.getElementById('resource_target_unit_id').value = unitId;
+    document.getElementById('resourceModalTitle').textContent = '+ Add Material to "' + unitTitle + '"';
+    document.getElementById('resource_drive_url').value = '';
+    openModal('addResourceModal');
+  }
+
+  // Close modal when clicking outside
+  window.addEventListener('click', function(e) {
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+      if (e.target === modal) {
+        modal.classList.remove('active');
+      }
+    });
+  });
+</script>
+{% endblock %}

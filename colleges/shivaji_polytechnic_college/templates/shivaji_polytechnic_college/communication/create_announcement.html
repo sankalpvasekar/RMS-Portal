@@ -1,0 +1,58 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:announcements' %}" class="btn-link">&larr; Back to Announcements</a>
+      <h1>Publish Announcement</h1>
+      <p class="subtitle">Broadcast information to college, department, or course audience</p>
+    </div>
+  </div>
+
+  <div class="card" style="max-width: 700px;">
+    <form method="post">
+      {% csrf_token %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <label>
+          <strong>Announcement Title</strong>
+          <input type="text" name="title" required placeholder="e.g. Schedule for Mid-Term Assessments" style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;">
+        </label>
+
+        <label>
+          <strong>Target Audience / Scope</strong>
+          <select name="scope" id="scope-select" style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;">
+            {% for s_val, s_label in scopes %}
+              <option value="{{ s_val }}">{{ s_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label id="offering-container">
+          <strong>Select Course (if course scope)</strong>
+          <select name="offering" style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;">
+            <option value="">-- None / Select Course --</option>
+            {% for o in offerings %}
+              <option value="{{ o.id }}">{{ o.code }} - {{ o.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          <strong>Announcement Message Content</strong>
+          <textarea name="content" rows="6" required placeholder="Write details of the circular..." style="width: 100%; padding: 8px 12px; margin-top: 6px; border: 1px solid #CBD5E1; border-radius: 6px;"></textarea>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="is_pinned">
+          <strong>Pin announcement to the top of the feed</strong>
+        </label>
+
+        <div>
+          <button type="submit" class="primary-button">Publish Announcement</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">My learning</p>
+<h1>Learning Resources</h1>
+<div class="resource-grid">
+{% for resource in resources %}
+  <article class="resource-card">
+    <span class="resource-type">{{ resource.get_resource_type_display }}</span>
+    <h2>{{ resource.title }}</h2>
+    <p>{{ resource.description|default:"" }}</p>
+    <a class="secondary-button" href="{% url 'college_001:learning_viewer' resource.id %}">Open in LMS</a>
+  </article>
+{% empty %}
+  <p>No published resources are currently available.</p>
+{% endfor %}
+</div>
+{% endblock %}

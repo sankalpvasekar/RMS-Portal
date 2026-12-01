@@ -1,0 +1,82 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Student Achievements</span>
+      <h1>My Certificates & Badges</h1>
+      <p class="subtitle">Official verified course completions and learning milestones</p>
+    </div>
+  </div>
+
+  <!-- Claim Eligible Certificates -->
+  {% if eligible_courses %}
+    <div class="card" style="background: #F0FDF4; border-color: #86EFAC;">
+      <h2 style="color: #166534;">&#x1F393; Congratulations! You are eligible for new certificates:</h2>
+      <ul class="item-list">
+        {% for off in eligible_courses %}
+          <li class="item-row">
+            <div>
+              <strong>{{ off.title }}</strong> ({{ off.code }})
+              <small class="text-muted d-block">100% course requirements satisfied</small>
+            </div>
+            <form method="post" action="{% url 'college_001:claim_certificate' off.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-sm btn-primary">Claim Certificate</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <!-- Issued Certificates Gallery -->
+  <div class="card">
+    <h2>Earned Course Certificates</h2>
+    {% if certificates %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 15px;">
+        {% for c in certificates %}
+          <div style="border: 2px solid #E2E8F0; border-radius: 12px; padding: 16px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.03); box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 6px;">
+              <span class="badge" style="background: #E0E7FF; color: #3730A3;">{{ c.certificate_number }}</span>
+              <span class="tag-done">&#x2714; Verified</span>
+            </div>
+            <h3 style="margin: 0 0 8px 0; color: #102A43;">{{ c.offering.title }}</h3>
+            <p style="color: #64748B; font-size: 0.9rem; margin: 0 0 14px 0;">Issued: {{ c.issued_at|date:"M d, Y" }}</p>
+            <div style="font-size: 0.85rem; color: #475569; margin-bottom: 16px;">
+              Course Progress: <strong>{{ c.final_progress_percent }}%</strong> &bull; Attendance: <strong>{{ c.final_attendance_percent }}%</strong>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="{% url 'college_001:download_certificate_pdf' c.pk %}" class="btn-sm btn-primary">Download PDF</a>
+              <a href="{% url 'college_001:public_verify_certificate' c.verification_code %}" target="_blank" class="btn-sm" style="text-decoration:none;">Public Verification &rarr;</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No certificates earned yet. Complete all units, topics, quizzes, and assignments in your courses to unlock certificates.</p>
+    {% endif %}
+  </div>
+
+  <!-- Achievement Badges -->
+  <div class="card">
+    <h2>Achievement Badges</h2>
+    {% if badges %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 15px;">
+        {% for b in badges %}
+          <div style="border: 1px solid #CBD5E1; border-radius: 10px; padding: 16px; text-align: center; background: #F8FAFC;">
+            <div style="font-size: 2.2rem; margin-bottom: 8px;">&#x1F3C6;</div>
+            <h4 style="margin: 0 0 6px 0; color: #102A43;">{{ b.badge.title }}</h4>
+            <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 8px 0;">{{ b.badge.description }}</p>
+            <small class="text-muted">Unlocked {{ b.awarded_at|date:"M d, Y" }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">Complete study streaks and assignments to unlock achievement badges.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

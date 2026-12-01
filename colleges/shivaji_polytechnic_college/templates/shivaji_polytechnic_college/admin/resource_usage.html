@@ -1,0 +1,40 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Platform Capacity</span>
+      <h1>Resource Usage Dashboard</h1>
+      <p class="subtitle">Real-time capacity and utilization for {{ college.name }}</p>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <span class="stat-number">{{ total_students }}</span>
+      <span class="stat-text">Enrolled Students</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ total_faculty }}</span>
+      <span class="stat-text">Active Faculty</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ active_courses }}</span>
+      <span class="stat-text">Active Courses</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ total_resources }}</span>
+      <span class="stat-text">Google Drive Learning Resources</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Platform Health & Storage Architecture</h2>
+    <p>All institutional media and documents are securely hosted via Google Drive direct preview embeds, preserving server storage quotas and enforcing Google Workspace enterprise permissions.</p>
+    <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 14px; margin-top: 12px; color: #1E40AF;">
+      <strong>Multi-Tenant Database Isolation:</strong> Operational data for {{ college.name }} is isolated in the local college database partition. Cross-college read/write requests are strictly rejected at the router boundary.
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<h1>Evaluate {{ a.title }} ? version {{ v.number }}</h1><p>{{ v.submitted_at }} ? Receipt {{ v.receipt }}</p><p>{{ v.text|linebreaksbr }}</p>{% for f in v.files.all %}<p><a href="{% url 'college_001:assignment_download' f.pk %}">{{ f.original_name }}</a></p>{% endfor %}
+<h2>Current evaluations</h2>{% for e in evaluations %}<p>{{ e.student.account.full_name }}: {{ e.marks }} ? {{ e.feedback }}</p>{% endfor %}
+<form method="post">{% csrf_token %}{% if a.individual_grading %}<label>Student <select name="student">{% for m in members %}<option value="{{ m.pk }}">{{ m.account.full_name }}</option>{% endfor %}</select></label>{% else %}<p>Marks and feedback apply to all members.</p>{% endif %}
+{% if a.criteria %}{% for c in a.criteria %}<label>{{ c.name }} / {{ c.maximum }} <input type="number" name="criterion_{{ forloop.counter0 }}" min="0" max="{{ c.maximum }}" step="0.01" required></label>{% endfor %}<p>The total is calculated automatically.</p>{% else %}<label>Total / {{ a.maximum_marks }} <input name="marks" type="number" min="0" max="{{ a.maximum_marks }}" step="0.01" required></label>{% endif %}<label>Written feedback <textarea name="feedback" required></textarea></label><button>Save evaluation</button></form>
+<h2>Text similarity</h2><p>Basic text matching supports faculty review. A match is not a finding of plagiarism; shared instructions, quotations, and references can match.</p>{% for m in matches %}<article><h3>{{ m.percentage }}% ? Submission version ID {{ m.version_id }}</h3>{% for text in m.matching_text %}<blockquote>{{ text }}</blockquote>{% endfor %}</article>{% empty %}<p>No comparable extracted text.</p>{% endfor %}
+{% endblock %}

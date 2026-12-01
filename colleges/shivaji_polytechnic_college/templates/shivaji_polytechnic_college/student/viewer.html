@@ -1,0 +1,22 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<article class="viewer">
+  <p class="eyebrow">{{ resource.get_resource_type_display }}</p>
+  <h1>{{ resource.title }}</h1>
+  <p>{{ resource.description }}</p>
+  {% if resource.get_preview_url %}
+  <iframe class="drive-preview" src="{{ resource.get_preview_url }}" title="Google Drive preview" allow="fullscreen"></iframe>
+  {% endif %}
+  <div class="viewer-actions">
+    <a class="primary-button" href="{{ resource.drive_url }}" target="_blank" rel="noopener noreferrer">Open in Google Drive</a>
+  </div>
+  <form method="post" class="resource-actions">
+    {% csrf_token %}
+    <button class="secondary-button" type="submit" name="action" value="bookmark">Bookmark</button>
+    <textarea name="note" rows="3" placeholder="Private learning note">{{ note.note|default:"" }}</textarea>
+    <button class="secondary-button" type="submit" name="action" value="note">Save private note</button>
+    <button class="primary-button" type="submit" name="action" value="complete">Mark as complete</button>
+  </form>
+  <p class="help">Opening this link does not mark learning complete. Google Drive sharing permissions are controlled separately by the resource owner.</p>
+</article>
+{% endblock %}

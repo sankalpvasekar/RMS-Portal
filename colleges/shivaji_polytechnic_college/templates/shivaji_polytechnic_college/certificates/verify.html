@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate Verification &bull; Rise LMS</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F8FAFC; color: #102A43; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+    .verify-box { background: white; border-radius: 16px; border: 1px solid #D9E2EC; max-width: 550px; width: 100%; padding: 32px; box-shadow: 0 10px 25px rgba(16,42,67,0.08); text-align: center; }
+    .icon { font-size: 3.5rem; margin-bottom: 16px; }
+    .valid { color: #16A34A; }
+    .invalid { color: #DC2626; }
+    h1 { margin: 0 0 8px 0; font-size: 1.6rem; color: #102A43; }
+    p { color: #627D98; margin: 0 0 20px 0; }
+    .details-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 20px; font-size: 0.95rem; }
+    .details-table td { padding: 10px; border-bottom: 1px solid #F1F5F9; }
+    .details-table td:first-child { font-weight: 600; color: #486581; width: 40%; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 0.85rem; }
+    .badge-success { background: #DCFCE7; color: #166534; }
+    .badge-danger { background: #FEE2E2; color: #991B1B; }
+    .footer { margin-top: 28px; font-size: 0.85rem; color: #9FB3C8; border-top: 1px solid #F1F5F9; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="verify-box">
+    {% if result.found %}
+      {% if result.is_valid %}
+        <div class="icon valid">&#x2714;</div>
+        <span class="badge badge-success">Official Verified Credential</span>
+        <h1>Authentic Certificate</h1>
+        <p>This certificate was officially issued by {{ result.college_name }}.</p>
+
+        <table class="details-table">
+          <tr>
+            <td>Certificate ID</td>
+            <td><strong>{{ result.certificate_number }}</strong></td>
+          </tr>
+          <tr>
+            <td>Recipient</td>
+            <td>{{ result.student_masked_name }}</td>
+          </tr>
+          <tr>
+            <td>Course Completed</td>
+            <td><strong>{{ result.course_title }}</strong></td>
+          </tr>
+          <tr>
+            <td>Institution</td>
+            <td>{{ result.college_name }}</td>
+          </tr>
+          <tr>
+            <td>Issue Date</td>
+            <td>{{ result.issued_date }}</td>
+          </tr>
+          <tr>
+            <td>Status</td>
+            <td><span class="badge badge-success">Active & Valid</span></td>
+          </tr>
+        </table>
+      {% else %}
+        <div class="icon invalid">&#x26A0;</div>
+        <span class="badge badge-danger">Revoked / Suspended</span>
+        <h1>Certificate Invalid</h1>
+        <p>This certificate has been revoked or requires administrative verification.</p>
+        {% if result.revocation_reason %}
+          <p style="color: #991B1B;">Reason: {{ result.revocation_reason }}</p>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      <div class="icon invalid">&#x2716;</div>
+      <span class="badge badge-danger">Not Found</span>
+      <h1>Certificate Not Found</h1>
+      <p>No verified certificate matches verification code: <code>{{ identifier }}</code>.</p>
+    {% endif %}
+
+    <div class="footer">
+      Powered by Rise LMS Official Academic Verification Engine &bull; {{ result.college_name|default:"Shivaji Polytechnic College" }}
+    </div>
+  </div>
+</body>
+</html>

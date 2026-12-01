@@ -1,0 +1,32 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Live assessment data</p><h1>Quiz analytics · {{ quiz.title }}</h1></div>
+  <div class="inline-actions"><a class="secondary-button" href="?format=xlsx">Export Excel</a><a class="secondary-button" href="?format=pdf">Export PDF</a></div>
+</header>
+<div class="metric-grid">
+  <article><span>Enrolled learners</span><strong>{{ rows|length }}</strong></article>
+  <article><span>Submissions</span><strong>{{ quiz.attempts.count }}</strong></article>
+  <article><span>Published marks</span><strong>{{ quiz.published_results.count }}</strong></article>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Attempts</th><th>Selected score</th><th>Status</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.student.account.full_name }}</td><td>{{ row.attempts }}</td>
+  <td>{% if row.attempt %}{{ row.attempt.earned_points }} / {{ row.attempt.possible_points }}{% else %}—{% endif %}</td>
+  <td>{% if row.attempt and row.attempt.evaluation_complete %}Evaluated{% elif row.attempt %}Awaiting grading{% else %}Not completed{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">No enrolled students found.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Question analysis</h2>
+<div class="table-wrap"><table><thead><tr><th>Question</th><th>Responses</th><th>Correct</th><th>Average points</th></tr></thead><tbody>
+{% for row in questions %}<tr><td>{{ row.question.question_snapshot.prompt|truncatechars:120 }}</td><td>{{ row.responses }}</td><td>{{ row.correct }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.possible_points|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="4">No responses have been submitted.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Unit and topic analysis</h2>
+<div class="table-wrap"><table><thead><tr><th>Unit</th><th>Topic</th><th>Responses</th><th>Correct</th><th>Average points</th></tr></thead><tbody>
+{% for row in units_topics %}<tr><td>{{ row.unit }}</td><td>{{ row.topic }}</td><td>{{ row.responses }}</td><td>{{ row.correct }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.average_possible|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="5">No unit/topic responses are available.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Class statistics</h2>
+<div class="table-wrap"><table><thead><tr><th>Class</th><th>Division</th><th>Students</th><th>Completed</th><th>Attempts</th><th>Average points</th></tr></thead><tbody>
+{% for row in classes %}<tr><td>{{ row.program_class }}</td><td>{{ row.division }}</td><td>{{ row.students }}</td><td>{{ row.completed }}</td><td>{{ row.attempts }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.average_possible|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="6">No class enrollment data is available.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

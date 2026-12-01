@@ -1,0 +1,62 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Notification Center</span>
+      <h1>Notifications & Alerts</h1>
+      <p class="subtitle">Stay updated on quizzes, assignments, live classes, and announcements</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="{% url 'college_001:notification_preferences' %}" class="btn-sm" style="text-decoration:none;">Preferences &#x2699;</a>
+      {% if unread_count > 0 %}
+        <form method="post" action="{% url 'college_001:mark_all_notifications_read' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-sm btn-primary">Mark All Read</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Filter categories -->
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+    <a href="{% url 'college_001:notification_center' %}" class="btn-sm {% if not selected_category %}btn-primary{% endif %}" style="text-decoration: none;">All</a>
+    {% for cat_val, cat_label in categories %}
+      <a href="?category={{ cat_val }}" class="btn-sm {% if selected_category == cat_val %}btn-primary{% endif %}" style="text-decoration: none;">{{ cat_label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    {% if notifications %}
+      <ul class="item-list">
+        {% for n in notifications %}
+          <li class="item-row {% if not n.is_read %}notification-unread{% endif %}" style="padding: 14px 0; {% if not n.is_read %}background: #F8FAFC; border-left: 3px solid #2563EB; padding-left: 12px; margin-bottom: 6px; border-radius: 6px;{% endif %}">
+            <div style="flex: 1;">
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+                <span class="badge">{{ n.get_category_display }}</span>
+                <strong>{{ n.title }}</strong>
+                {% if not n.is_read %}<span class="badge" style="background: #2563EB; color: white;">NEW</span>{% endif %}
+              </div>
+              <p style="margin: 0 0 6px 0; color: #475569; font-size: 0.95rem;">{{ n.message }}</p>
+              <small class="text-muted">{{ n.created_at|timesince }} ago</small>
+              {% if n.link_url %}
+                <a href="{{ n.link_url }}" class="btn-link" style="margin-left: 10px;">View &rarr;</a>
+              {% endif %}
+            </div>
+            {% if not n.is_read %}
+              <form method="post" action="{% url 'college_001:mark_notification_read' n.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-sm" title="Mark as read">&#x2714;</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">No notifications found.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

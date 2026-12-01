@@ -1,0 +1,178 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  .profile-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .profile-modal-overlay.active {
+    display: flex;
+  }
+  .profile-modal-box {
+    background: #ffffff;
+    border-radius: 12px;
+    max-width: 460px;
+    width: 92%;
+    padding: 24px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    border: 1.5px solid #090d16;
+  }
+</style>
+
+<div style="max-width: 1200px; margin: 0 auto; padding: 24px 20px;">
+  <!-- STUDENT MASTHEAD -->
+  <header style="background: #ffffff; border: 1.5px solid #090d16; border-radius: 8px; padding: 22px 26px; margin-bottom: 24px; box-shadow: 0 2px 6px rgba(9, 13, 22, 0.03);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 14px;">
+      <div>
+        <p style="text-transform: uppercase; letter-spacing: 0.1em; font-size: 11px; font-weight: 800; color: #047857; margin: 0 0 4px 0;">
+          {{ college.name }} &middot; Department of {{ department.name }}
+        </p>
+        <h1 style="font-size: 24px; font-weight: 900; color: #090d16; margin: 0 0 6px 0; letter-spacing: -0.02em;">
+          {{ account.full_name|default:account.username }}
+        </h1>
+        <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+          Roll / Enrollment No: <strong>{{ account.enrollment_number|default:account.phone_number }}</strong>
+          {% if division %} &middot; <strong>{{ division.name }}</strong>{% endif %}
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <span style="background: #090d16; color: #ffffff; font-size: 12px; font-weight: 800; padding: 7px 14px; border-radius: 6px; letter-spacing: 0.04em;">
+          📅 {{ academic_year.name|default:"Active Batch" }}
+        </span>
+        <span style="background: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 6px;">
+          🟢 {{ current_semester.name|default:"Active Semester" }}
+        </span>
+        <button type="button" onclick="openProfileModal()" style="background: #0284c7; color: #ffffff; border: none; border-radius: 6px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(2,132,199,0.2);">
+          👤 Profile
+        </button>
+      </div>
+    </div>
+
+    <!-- STUDENT META STRIP -->
+    <div style="display: flex; gap: 18px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 12px; color: #475569;">
+      <div><strong>Academic Year:</strong> {{ academic_year.name }}</div>
+      <div>&middot;</div>
+      <div><strong>Semester:</strong> {{ current_semester.name }}</div>
+      <div>&middot;</div>
+      <div><strong>Class:</strong> {{ profile.program_class.name }}</div>
+      <div>&middot;</div>
+      <div><strong>Subjects:</strong> {{ courses_count }}</div>
+    </div>
+  </header>
+
+  <!-- ACTIVE SEMESTER SUBJECT CARDS -->
+  <section>
+    <div style="margin-bottom: 16px;">
+      <h2 style="font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #090d16; margin: 0 0 2px 0;">
+        My Subjects &middot; {{ current_semester.name|default:"Current Active Term" }}
+      </h2>
+      <p style="margin: 0; font-size: 12px; color: #64748b;">Select a subject below to view sections, study materials, and links.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px;">
+      {% for course in courses_list %}
+        <article style="background: #ffffff; border: 1.5px solid #090d16; border-radius: 8px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(9, 13, 22, 0.03);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+              <span style="background: #090d16; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em;">
+                {{ course.offering.code }}
+              </span>
+              <span style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">
+                Active Subject
+              </span>
+            </div>
+
+            <h3 style="font-size: 18px; font-weight: 800; color: #090d16; margin: 0 0 6px 0; line-height: 1.3;">
+              {{ course.subject.name|default:course.offering.title }}
+            </h3>
+
+            <div style="font-size: 12px; font-weight: 600; color: #047857; margin-bottom: 12px;">
+              👨‍🏫 {{ course.faculty_names }}
+            </div>
+
+            <div style="display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #475569; margin-bottom: 16px;">
+              <div><strong>{{ course.units_count }}</strong> Section(s)</div>
+              <div>&middot;</div>
+              <div><strong>{{ course.resources_count }}</strong> Material(s)</div>
+            </div>
+          </div>
+
+          <a href="{% url 'college_001:student_course' course.offering.id %}" class="primary-button" style="text-align: center; text-decoration: none; padding: 10px; font-size: 13px; font-weight: 700; display: block;">
+            Open Subject &rarr;
+          </a>
+        </article>
+      {% empty %}
+        <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 36px 20px; text-align: center; grid-column: 1 / -1;">
+          <h3 style="margin: 0 0 6px 0; font-size: 15px; color: #090d16;">No Subjects Assigned For This Term Yet</h3>
+          <p style="margin: 0; font-size: 13px; color: #64748b;">Your department HOD and faculty will allocate course materials for {{ current_semester.name|default:"your semester" }}.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- STUDENT PROFILE & PASSWORD MODAL -->
+<div class="profile-modal-overlay" id="studentProfileModal">
+  <div class="profile-modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+      <h3 style="margin: 0; font-size: 17px; font-weight: 900; color: #0f172a;">👤 Student Profile</h3>
+      <button type="button" onclick="closeProfileModal()" style="background: none; border: none; font-size: 20px; color: #64748b; cursor: pointer;">&times;</button>
+    </div>
+
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 12px; color: #475569;">
+      <div><strong>Roll Number:</strong> {{ account.enrollment_number|default:"-" }}</div>
+      <div style="margin-top: 3px;"><strong>Phone Number:</strong> {{ account.phone_number|default:profile.phone|default:"-" }}</div>
+      <div style="margin-top: 3px;"><strong>College:</strong> {{ college.name }}</div>
+    </div>
+
+    <form method="post" action="{% url 'college_001:dashboard' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_student_profile">
+
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Full Name:</label>
+        <input type="text" name="full_name" value="{{ account.full_name }}" required style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+      </div>
+
+      <div style="border-top: 1px dashed #cbd5e1; padding-top: 12px; margin-top: 12px;">
+        <div style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">🔒 Change Password (Optional)</div>
+        <div style="margin-bottom: 10px;">
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Current Password:</label>
+          <input type="password" name="current_password" placeholder="Enter current password" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+        </div>
+        <div style="margin-bottom: 14px;">
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">New Password:</label>
+          <input type="password" name="new_password" placeholder="Enter new password" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+        <button type="button" onclick="closeProfileModal()" style="background: #ffffff; border: 1px solid #cbd5e1; color: #334155; border-radius: 6px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
+        <button type="submit" style="background: #0284c7; color: #ffffff; border: none; border-radius: 6px; padding: 8px 16px; font-size: 12.5px; font-weight: 800; cursor: pointer;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openProfileModal() {
+    document.getElementById('studentProfileModal').classList.add('active');
+  }
+  function closeProfileModal() {
+    document.getElementById('studentProfileModal').classList.remove('active');
+  }
+  window.addEventListener('click', function(e) {
+    const modal = document.getElementById('studentProfileModal');
+    if (e.target === modal) {
+      closeProfileModal();
+    }
+  });
+</script>
+{% endblock %}

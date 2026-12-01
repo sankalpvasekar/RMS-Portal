@@ -1,0 +1,620 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  .moodle-course-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 10px 0 40px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .moodle-layout {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+  }
+  /* Left Navigation Drawer / Table of Contents */
+  .moodle-sidebar {
+    width: 290px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 16px 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  }
+  .moodle-sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .moodle-sidebar-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .moodle-toc-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .moodle-toc-section {
+    margin-bottom: 6px;
+  }
+  .moodle-toc-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .moodle-toc-header:hover {
+    background: #f1f5f9;
+    color: #0284c7;
+  }
+  .moodle-toc-section.active .moodle-toc-header {
+    background: #0284c7;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+  }
+  .moodle-toc-chevron {
+    font-size: 11px;
+    transition: transform 0.2s;
+    display: inline-block;
+    width: 14px;
+    text-align: center;
+  }
+  .moodle-toc-section.active .moodle-toc-chevron {
+    color: #ffffff;
+  }
+  .moodle-toc-items {
+    list-style: none;
+    padding: 4px 0 6px 26px;
+    margin: 0;
+    display: none;
+  }
+  .moodle-toc-section.active .moodle-toc-items,
+  .moodle-toc-section.expanded .moodle-toc-items {
+    display: block;
+  }
+  .moodle-toc-item-link {
+    display: block;
+    padding: 5px 8px;
+    font-size: 12px;
+    color: #64748b;
+    text-decoration: none;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .moodle-toc-item-link:hover {
+    color: #0284c7;
+    background: #f8fafc;
+  }
+  /* Main Content Area */
+  .moodle-main {
+    flex: 1;
+    min-width: 0;
+  }
+  /* Banner Graphic */
+  .moodle-banner {
+    background: linear-gradient(135deg, #091e3a 0%, #1e3a8a 40%, #0369a1 80%, #38bdf8 100%);
+    border-radius: 12px;
+    min-height: 180px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 24px 36px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  }
+  .moodle-banner-badge {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-weight: 800;
+    font-size: 14px;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    letter-spacing: 0.5px;
+  }
+  .moodle-banner-title {
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    max-width: 60%;
+    text-align: right;
+  }
+  /* Course Tabs Bar */
+  .moodle-tabs {
+    display: flex;
+    gap: 28px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-top: 20px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .moodle-tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 4px;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    position: relative;
+    text-decoration: none;
+  }
+  .moodle-tab-btn.active {
+    color: #0284c7;
+  }
+  .moodle-tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #0284c7;
+    border-radius: 3px 3px 0 0;
+  }
+  /* Top Actions Bar */
+  .moodle-actions-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 14px;
+  }
+  .moodle-collapse-all-btn {
+    background: none;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0284c7;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  .moodle-collapse-all-btn:hover {
+    background: #eff6ff;
+  }
+  /* Section Accordion Cards */
+  .moodle-section-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    transition: box-shadow 0.2s;
+  }
+  .moodle-section-card:hover {
+    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+  }
+  .moodle-section-header {
+    background: #eff6ff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #e0e7ff;
+  }
+  .moodle-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .moodle-section-chevron {
+    font-size: 12px;
+    color: #3b82f6;
+    transition: transform 0.2s;
+  }
+  .moodle-section-card.collapsed .moodle-section-chevron {
+    transform: rotate(-90deg);
+  }
+  .moodle-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+  }
+  .moodle-section-body {
+    padding: 6px 18px 12px 18px;
+  }
+  .moodle-section-card.collapsed .moodle-section-body {
+    display: none;
+  }
+  /* Item Rows */
+  .moodle-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .moodle-item-row:last-child {
+    border-bottom: none;
+  }
+  .moodle-item-row:hover {
+    background: #f8fafc;
+  }
+  .moodle-item-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .moodle-item-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .moodle-item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0284c7;
+    margin: 0;
+    line-height: 1.4;
+  }
+  .moodle-item-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    margin-left: 8px;
+    text-transform: uppercase;
+  }
+  .moodle-item-dates {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 3px;
+  }
+  .moodle-item-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .moodle-done-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #059669;
+    background: #d1fae5;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+</style>
+
+<div class="moodle-course-container">
+  {% if is_preview %}
+  <div style="background: #e0f2fe; border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 12px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(2,132,199,0.06);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 20px;">👁</span>
+      <div>
+        <strong style="font-size: 14px; color: #0369a1;">Student Perspective · Live Preview Mode</strong>
+        <p style="margin: 2px 0 0 0; font-size: 12px; color: #0284c7;">You are inspecting how students see the course materials, question banks, assignments, and tests.</p>
+      </div>
+    </div>
+    <a href="{% url 'college_001:course_builder' offering.id %}" style="background: #0284c7; color: #ffffff; padding: 6px 16px; border-radius: 6px; font-size: 12px; font-weight: 800; text-decoration: none;">
+      &larr; Return to Course Builder
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="moodle-layout">
+    <!-- LEFT NAVIGATION DRAWER -->
+    <aside class="moodle-sidebar" id="moodleSidebar">
+      <div class="moodle-sidebar-header">
+        <span class="moodle-sidebar-title">Course Navigation</span>
+        <span style="font-size: 11px; font-weight: 700; color: #94a3b8;">{{ units|length }} Sections</span>
+      </div>
+      <ul class="moodle-toc-list">
+        {% for unit in units %}
+        <li class="moodle-toc-section {% if forloop.first %}active{% endif %}" id="toc-section-{{ unit.id }}">
+          <div class="moodle-toc-header" onclick="selectSection('{{ unit.id }}')">
+            <span class="moodle-toc-chevron" id="toc-chevron-{{ unit.id }}">{% if forloop.first %}▼{% else %}▶{% endif %}</span>
+            <span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ unit.title }}</span>
+          </div>
+          {% if unit.section_items %}
+          <ul class="moodle-toc-items" id="toc-items-{{ unit.id }}">
+            {% for item in unit.section_items %}
+            <li>
+              <a href="#item-{{ unit.id }}-{{ forloop.counter }}" class="moodle-toc-item-link" title="{{ item.title }}">
+                {{ item.title }}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li style="font-size: 12px; color: #94a3b8; padding: 10px;">No sections created yet.</li>
+        {% endfor %}
+      </ul>
+    </aside>
+
+    <!-- MAIN COURSE CONTENT -->
+    <main class="moodle-main">
+      <!-- Course Banner Graphic -->
+      <div class="moodle-banner">
+        <div class="moodle-banner-badge">
+          {{ offering.code }} · {{ offering.academic_year.name }} · {{ offering.semester.name }}
+        </div>
+        <div class="moodle-banner-title">
+          {{ offering.title }}
+        </div>
+      </div>
+
+      <!-- Navigation Tabs Bar -->
+      <div class="moodle-tabs">
+        <a href="#tab-course" class="moodle-tab-btn active" onclick="switchTab(event, 'tab-course')">Course</a>
+        <a href="#tab-participants" class="moodle-tab-btn" onclick="switchTab(event, 'tab-participants')">Participants ({{ enrolled_count }})</a>
+        <a href="{% url 'college_001:gradebook' %}" class="moodle-tab-btn">Grades</a>
+        <a href="{% url 'college_001:student_quiz_list' offering.id %}" class="moodle-tab-btn">Activities &amp; Tests</a>
+        <a href="#tab-objectives" class="moodle-tab-btn" onclick="switchTab(event, 'tab-objectives')">Competencies &amp; Objectives</a>
+      </div>
+
+      <!-- Course Content Tab Panel -->
+      <div id="tab-course-panel">
+        <div class="moodle-actions-bar">
+          <button class="moodle-collapse-all-btn" id="toggleAllBtn" onclick="toggleAllSections()">Collapse all</button>
+        </div>
+
+        {% for unit in units %}
+        <div class="moodle-section-card" id="section-{{ unit.id }}">
+          <div class="moodle-section-header" onclick="toggleSection('{{ unit.id }}')">
+            <div class="moodle-section-header-left">
+              <span class="moodle-section-chevron" id="chevron-{{ unit.id }}">▼</span>
+              <h2 class="moodle-section-title">{{ unit.title }}</h2>
+            </div>
+            {% if forloop.first %}
+            <span style="font-size: 11px; font-weight: 700; color: #64748b;">Section 1</span>
+            {% endif %}
+          </div>
+          <div class="moodle-section-body" id="body-{{ unit.id }}">
+            {% if unit.description %}
+            <p style="font-size: 13px; color: #64748b; margin: 8px 0 14px 4px; line-height: 1.5;">{{ unit.description }}</p>
+            {% endif %}
+
+            {% for item in unit.section_items %}
+            <div class="moodle-item-row" id="item-{{ unit.id }}-{{ forloop.counter }}">
+              <div class="moodle-item-left">
+                {% if item.type == 'resource' %}
+                  {% if item.resource_type == 'excel' %}
+                    <!-- Excel Icon -->
+                    <svg class="moodle-item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+                      <path d="M14 2V8H20" stroke="#16a34a" stroke-width="1.5"/>
+                      <text x="7" y="18" fill="#15803d" font-size="6.5" font-weight="900" font-family="sans-serif">XLS</text>
+                    </svg>
+                  {% elif item.resource_type == 'pdf' or 'pdf' in item.title|lower %}
+                    <!-- PDF Icon -->
+                    <svg class="moodle-item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+                      <path d="M14 2V8H20" stroke="#ef4444" stroke-width="1.5"/>
+                      <text x="7" y="18" fill="#dc2626" font-size="7" font-weight="900" font-family="sans-serif">PDF</text>
+                    </svg>
+                  {% else %}
+                    <!-- Web / Drive Link Icon -->
+                    <svg class="moodle-item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  {% endif %}
+                  <div>
+                    <h3 class="moodle-item-title">
+                      <a href="{% if item.obj.drive_file_id|slice:":6" == "local:" %}{% url 'college_001:serve_resource_file' item.id %}{% else %}{{ item.url }}{% endif %}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">
+                        {{ item.title }}
+                      </a>
+                      {% if item.resource_type == 'excel' %}
+                      <span class="moodle-item-badge">EXCEL</span>
+                      {% elif item.resource_type == 'pdf' or 'pdf' in item.title|lower or '.pdf' in item.url|lower %}
+                      <span class="moodle-item-badge">PDF</span>
+                      {% endif %}
+                    </h3>
+                  </div>
+
+                {% elif item.type == 'quiz' %}
+                  <!-- Quiz / Test Icon -->
+                  <svg class="moodle-item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="3" y="4" width="18" height="17" rx="3" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
+                    <path d="M7 2h10v3H7V2z" fill="#a855f7"/>
+                    <path d="M8 10h8M8 14h5" stroke="#9333ea" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <div>
+                    <h3 class="moodle-item-title">
+                      <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="color: inherit; text-decoration: none;">
+                        {{ item.title }}
+                      </a>
+                    </h3>
+                    {% if item.starts_at or item.ends_at %}
+                    <div class="moodle-item-dates">
+                      {% if item.starts_at %}Opened: <strong>{{ item.starts_at|date:"l, j F Y, g:i A" }}</strong>{% endif %}
+                      {% if item.ends_at %} &nbsp;&middot;&nbsp; Closed: <strong>{{ item.ends_at|date:"l, j F Y, g:i A" }}</strong>{% endif %}
+                    </div>
+                    {% endif %}
+                  </div>
+
+                {% elif item.type == 'assignment' %}
+                  <!-- Assignment Icon -->
+                  <svg class="moodle-item-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="3" width="16" height="18" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+                    <path d="M9 7h6M9 11h6M9 15h4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <div>
+                    <h3 class="moodle-item-title">
+                      <a href="{% url 'college_001:assignment_detail' item.id %}" style="color: inherit; text-decoration: none;">
+                        {{ item.title }}
+                      </a>
+                      <span class="moodle-item-badge">ISE ASSIGNMENT</span>
+                    </h3>
+                    {% if item.deadline %}
+                    <div class="moodle-item-dates">
+                      Due: <strong>{{ item.deadline|date:"l, j F Y, g:i A" }}</strong> &nbsp;&middot;&nbsp; Max Marks: <strong>{{ item.max_marks }}</strong>
+                    </div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="moodle-item-right">
+                {% if item.is_completed %}
+                <span class="moodle-done-badge">✓ Completed</span>
+                {% endif %}
+                {% if item.type == 'resource' %}
+                <a href="{% if item.obj.drive_file_id|slice:":6" == "local:" %}{% url 'college_001:serve_resource_file' item.id %}{% else %}{{ item.url }}{% endif %}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; font-weight: 700; color: #0284c7; text-decoration: none;">
+                  Open &rarr;
+                </a>
+                {% elif item.type == 'quiz' %}
+                <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="font-size: 12px; font-weight: 700; color: #a855f7; text-decoration: none;">
+                  Attempt &rarr;
+                </a>
+                {% elif item.type == 'assignment' %}
+                <a href="{% url 'college_001:assignment_detail' item.id %}" style="font-size: 12px; font-weight: 700; color: #2563eb; text-decoration: none;">
+                  Submit &rarr;
+                </a>
+                {% endif %}
+              </div>
+            </div>
+            {% empty %}
+            <p style="font-size: 12px; color: #94a3b8; padding: 12px 6px; margin: 0;">No materials or activities added to this section yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 40px 20px; text-align: center;">
+          <span style="font-size: 32px; display: block; margin-bottom: 8px;">📚</span>
+          <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">Course Curriculum in Preparation</h3>
+          <p style="margin: 0; font-size: 13px; color: #64748b;">The instructor has not published any sections or resources for this subject yet.</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Participants Tab Panel -->
+      <div id="tab-participants-panel" style="display: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 16px;">Course Participants ({{ enrolled_count }} Registered)</h3>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Students enrolled in {{ offering.code }} &middot; {{ offering.semester.name }}.</p>
+        <div style="font-size: 13px; color: #334155;">
+          Enrolled cohort: <strong>{{ enrolled_count }} Students</strong> actively registered. For full gradebook breakdown, see the Grades tab.
+        </div>
+      </div>
+
+      <!-- Objectives Tab Panel -->
+      <div id="tab-objectives-panel" style="display: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 16px;">Course Objectives &amp; Syllabus Description</h3>
+        <div style="font-size: 13px; color: #475569; line-height: 1.6;">
+          {{ offering.description|default:"No course description provided."|linebreaks }}
+        </div>
+        {% if offering.objectives %}
+        <h4 style="margin: 16px 0 8px 0; font-size: 14px;">Specific Learning Outcomes:</h4>
+        <div style="font-size: 13px; color: #475569; line-height: 1.6;">
+          {{ offering.objectives|linebreaks }}
+        </div>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  let allCollapsed = false;
+
+  function selectSection(unitId) {
+    // Highlight TOC section
+    document.querySelectorAll('.moodle-toc-section').forEach(el => el.classList.remove('active'));
+    const tocSection = document.getElementById('toc-section-' + unitId);
+    if (tocSection) {
+      tocSection.classList.add('active');
+    }
+    // Update chevrons in TOC
+    document.querySelectorAll('.moodle-toc-chevron').forEach(el => el.textContent = '▶');
+    const tocChevron = document.getElementById('toc-chevron-' + unitId);
+    if (tocChevron) {
+      tocChevron.textContent = '▼';
+    }
+    // Expand the target card in main area if collapsed
+    const card = document.getElementById('section-' + unitId);
+    if (card) {
+      card.classList.remove('collapsed');
+      const chevron = document.getElementById('chevron-' + unitId);
+      if (chevron) chevron.textContent = '▼';
+      // Smooth scroll into view
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function toggleSection(unitId) {
+    const card = document.getElementById('section-' + unitId);
+    if (card) {
+      card.classList.toggle('collapsed');
+      const chevron = document.getElementById('chevron-' + unitId);
+      if (chevron) {
+        chevron.textContent = card.classList.contains('collapsed') ? '▶' : '▼';
+      }
+    }
+    selectSection(unitId);
+  }
+
+  function toggleAllSections() {
+    allCollapsed = !allCollapsed;
+    const cards = document.querySelectorAll('.moodle-section-card');
+    cards.forEach(card => {
+      if (allCollapsed) {
+        card.classList.add('collapsed');
+      } else {
+        card.classList.remove('collapsed');
+      }
+    });
+    document.querySelectorAll('.moodle-section-chevron').forEach(ch => {
+      ch.textContent = allCollapsed ? '▶' : '▼';
+    });
+    const btn = document.getElementById('toggleAllBtn');
+    if (btn) {
+      btn.textContent = allCollapsed ? 'Expand all' : 'Collapse all';
+    }
+  }
+
+  function switchTab(e, tabName) {
+    if (tabName.startsWith('tab-')) {
+      e.preventDefault();
+      document.querySelectorAll('.moodle-tab-btn').forEach(btn => btn.classList.remove('active'));
+      e.target.classList.add('active');
+
+      document.getElementById('tab-course-panel').style.display = tabName === 'tab-course' ? 'block' : 'none';
+      document.getElementById('tab-participants-panel').style.display = tabName === 'tab-participants' ? 'block' : 'none';
+      document.getElementById('tab-objectives-panel').style.display = tabName === 'tab-objectives' ? 'block' : 'none';
+    }
+  }
+</script>
+{% endblock %}

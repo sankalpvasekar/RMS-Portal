@@ -1,0 +1,21 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Learning workspace</p><h1>My Courses</h1>
+{% if continue_learning %}
+<section class="continue-card"><div><p class="eyebrow">Continue learning</p><h2>{{ continue_learning.resource.title }}</h2><p>{{ continue_learning.resource.offering.title }}</p></div>
+  <a class="primary-button" href="{% url 'college_001:learning_viewer' continue_learning.resource.id %}">Continue</a></section>
+{% endif %}
+<div class="resource-grid">
+{% for item in courses %}
+  <article class="resource-card">
+    <span class="resource-type">{{ item.offering.code }} · {{ item.offering.get_status_display }}</span>
+    <h2>{{ item.offering.title }}</h2>
+    <p>{{ item.offering.description|default:"" }}</p>
+    <p>{{ item.offering.subject.name|default:"" }} · {{ item.offering.semester.name|default:"" }}</p>
+    <div class="progress-track"><span style="width:{{ item.progress_percent }}%"></span></div>
+    <p>{{ item.progress_percent }}% complete · {{ item.resource_count }} available resources</p>
+    <a class="primary-button" href="{% url 'college_001:student_course' item.offering.id %}">Open course</a>
+  </article>
+{% empty %}<p>You are not enrolled in any currently available courses.</p>{% endfor %}
+</div>
+{% endblock %}

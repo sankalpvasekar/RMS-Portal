@@ -1,0 +1,29 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>Results · {{ quiz.title }}</h1>
+{% if result %}
+  <section class="form-shell"><p class="eyebrow">Published {{ result.published_at }}</p>
+    <h2>{{ result.earned_points }} / {{ result.possible_points }}</h2>
+    {% if can_review %}
+      <h3>Answer review</h3>
+      {% for question in review_questions %}
+        <article class="topic-card"><h4>{{ question.prompt }}</h4>
+          <p>Your answer: {{ question.answer|default:"No response" }}</p>
+          <p>{{ question.points_awarded }} / {{ question.points }} points</p>
+          {% if question.correct_options %}<p>Correct option(s): {{ question.correct_options|join:", " }}</p>{% endif %}
+          {% if question.accepted_answers %}<p>Accepted answer(s): {{ question.accepted_answers|join:", " }}</p>{% endif %}
+          {% if question.explanation %}<p>{{ question.explanation }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    {% elif quiz.review_visibility == 'score_only' %}<p>Answer details are not available for review.</p>
+    {% endif %}
+  </section>
+{% elif show_scores %}<p>Your result has not been published yet.</p>
+{% else %}<p>Result details are currently hidden by faculty.</p>{% endif %}
+{% if quiz.show_attempt_history %}
+  <h2>Attempt history</h2><div class="table-wrap"><table><thead><tr><th>Attempt</th><th>Submitted</th><th>Score</th><th>Evaluation</th></tr></thead><tbody>
+  {% for attempt in attempt_history %}<tr><td>{{ attempt.attempt_number }}</td><td>{{ attempt.submitted_at }}</td><td>{% if show_scores %}{{ attempt.earned_points }} / {{ attempt.possible_points }}{% else %}Hidden{% endif %}</td><td>{% if attempt.evaluation_complete %}Complete{% else %}Awaiting grading{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">No completed attempts yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endif %}
+{% endblock %}

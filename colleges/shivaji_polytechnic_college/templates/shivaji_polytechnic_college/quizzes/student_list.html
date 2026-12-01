@@ -1,0 +1,13 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">{{ offering.code }} · Assessments</p><h1>{{ offering.title }} quizzes</h1>
+<div class="resource-grid">
+{% for quiz in quizzes %}
+  <article class="resource-card">
+    <span class="resource-type">{{ quiz.starts_at }} – {{ quiz.ends_at }}</span>
+    <h2>{{ quiz.title }}</h2><p>{{ quiz.instructions|default:"Review the instructions before starting."|linebreaksbr }}</p>
+    <a class="primary-button" href="{% url 'college_001:student_quiz_detail' quiz.id %}">View quiz</a>
+  </article>
+{% empty %}<p>No published quizzes are available for this course.</p>{% endfor %}
+</div>
+{% endblock %}

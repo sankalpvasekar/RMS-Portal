@@ -1,0 +1,48 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:student_workspace' %}" class="btn-link">&larr; Back to Workspace</a>
+      <h1>Course-wise Study Notes</h1>
+      <p class="subtitle">Private notes linked to your academic courses</p>
+    </div>
+  </div>
+
+  <div class="two-column-grid">
+    <div class="column">
+      <div class="card">
+        <h2>Write a Note</h2>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="primary-button">Save Note</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="card">
+        <h2>My Notes</h2>
+        {% if notes %}
+          <div class="notes-grid">
+            {% for n in notes %}
+              <div class="note-card {% if n.is_pinned %}note-pinned{% endif %}">
+                <div class="note-header">
+                  <span class="badge">{{ n.offering.title }}</span>
+                  {% if n.is_pinned %}<span class="pin-icon">&#x1F4CC; Pinned</span>{% endif %}
+                </div>
+                <h3>{{ n.title }}</h3>
+                <div class="note-body">{{ n.content|linebreaks }}</div>
+                <div class="note-footer text-muted"><small>Updated: {{ n.updated_at|date:"M d, H:i" }}</small></div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">No notes found. Create your first course note on the left.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

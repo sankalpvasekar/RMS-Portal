@@ -1,0 +1,80 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="analytics-shell">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <span class="badge">College Executive Analytics</span>
+      <h1>{{ admin.college.name }} Overview</h1>
+      <p class="subtitle">College Administrator Analytics & Academic Health</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="?export=xlsx" class="btn-sm btn-primary">Export Excel</a>
+      <a href="?export=pdf" class="btn-sm btn-primary">Export PDF</a>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_departments }}</span>
+      <span class="stat-text">Active Departments</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_students }}</span>
+      <span class="stat-text">Total Enrolled Students</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_faculty }}</span>
+      <span class="stat-text">Total Faculty Members</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_courses }}</span>
+      <span class="stat-text">Active Courses</span>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_quizzes }}</span>
+      <span class="stat-text">Total Quizzes</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_assignments }}</span>
+      <span class="stat-text">Total Assignments</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-number">{{ analytics.total_attendance_sessions }}</span>
+      <span class="stat-text">Completed Attendance Sessions</span>
+    </div>
+  </div>
+
+  <div class="analytics-card">
+    <h2>Department Academic Comparisons</h2>
+    <div style="overflow-x: auto; width: 100%;">
+      <table class="data-table" style="width: 100%; min-width: 480px; border-collapse: collapse; margin-top: 15px;">
+        <thead>
+          <tr style="background: #102A43; color: white; text-align: left;">
+            <th style="padding: 10px;">Department</th>
+            <th style="padding: 10px;">Students</th>
+            <th style="padding: 10px;">Faculty</th>
+            <th style="padding: 10px;">Active Courses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in analytics.departments %}
+            <tr style="border-bottom: 1px solid #E2E8F0;">
+              <td style="padding: 10px;"><strong>{{ d.department.name }}</strong> ({{ d.department.code }})</td>
+              <td style="padding: 10px;">{{ d.student_count }}</td>
+              <td style="padding: 10px;">{{ d.faculty_count }}</td>
+              <td style="padding: 10px;">{{ d.courses_count }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" style="padding: 15px; text-align: center; color: #64748B;">No departments registered.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

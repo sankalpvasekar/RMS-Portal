@@ -1,0 +1,28 @@
+<aside class="sidebar">
+  <a class="brand" href="{% url 'super_admin_dashboard' %}">
+    <span class="brand-mark">R</span>
+    <span>
+      <span class="brand-name">Rise LMS</span>
+      <span class="brand-caption">Central administration</span>
+    </span>
+  </a>
+  <span class="nav-label">Workspace</span>
+  <nav class="sidebar-nav" aria-label="Super Admin navigation">
+    <a class="nav-link {% if active_page == 'dashboard' %}is-active{% endif %}" href="{% url 'super_admin_dashboard' %}">
+      <span class="nav-icon" aria-hidden="true">D</span>Dashboard
+    </a>
+    <a class="nav-link {% if active_page == 'provision' %}is-active{% endif %}" href="{% url 'super_admin_provision' %}">
+      <span class="nav-icon" aria-hidden="true">+</span>Add College
+    </a>
+    <a class="nav-link {% if active_page == 'tickets' %}is-active{% endif %}" href="{% url 'super_admin_tickets' %}">
+      <span class="nav-icon" aria-hidden="true">T</span>Support Tickets
+    </a>
+    <a class="nav-link" href="/admin/">
+      <span class="nav-icon" aria-hidden="true">A</span>Django Admin
+    </a>
+    <a class="nav-link" href="{% url 'super_admin_logout' %}">
+      <span class="nav-icon" aria-hidden="true">&gt;</span>Sign out
+    </a>
+  </nav>
+  <div class="sidebar-footer">Platform operations<br>Secure central access</div>
+</aside>

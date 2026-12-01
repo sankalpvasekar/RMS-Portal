@@ -1,0 +1,13 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<div class="form-shell">
+  <p class="eyebrow">Shivaji Polytechnic College</p>
+  <h1>Add Learning Resource</h1>
+  <p class="help">Learning materials must be hosted in Google Drive. LMS file uploads are disabled.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="primary-button" type="submit">Save resource</button>
+  </form>
+</div>
+{% endblock %}

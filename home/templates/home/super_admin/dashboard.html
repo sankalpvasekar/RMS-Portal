@@ -1,0 +1,158 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}Dashboard | Rise LMS Central{% endblock %}
+{% block body %}
+<div class="shell">
+  {% with active_page="dashboard" %}{% include "home/super_admin/_sidebar.html" %}{% endwith %}
+  <main class="main">
+    <div class="page">
+      <header class="page-header">
+        <div class="page-header-copy">
+          <p class="eyebrow">Central operations</p>
+          <h1>Super Admin Dashboard</h1>
+          <p class="page-description">Manage college portals, administrator access, and platform support from one place.</p>
+        </div>
+        <div class="page-actions">
+          <a class="button" href="{% url 'super_admin_provision' %}">+ Add college</a>
+        </div>
+      </header>
+
+      {% include "home/super_admin/_messages.html" %}
+
+      <section class="metrics" aria-label="Platform overview">
+        <article class="metric">
+          <span class="metric-icon">C</span>
+          <span class="metric-label">Total colleges</span>
+          <strong class="metric-value">{{ college_count }}</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-icon">P</span>
+          <span class="metric-label">Ready college portals</span>
+          <strong class="metric-value">{{ ready_college_count }}</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-icon">A</span>
+          <span class="metric-label">Active super admins</span>
+          <strong class="metric-value">{{ super_admin_count }}</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-icon">S</span>
+          <span class="metric-label">Open support tickets</span>
+          <strong class="metric-value">{{ open_ticket_count }}</strong>
+        </article>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Registered colleges</h2>
+            <p class="section-caption">Portal readiness and college administrator access.</p>
+          </div>
+          <span class="badge badge-neutral">{{ college_count }} total</span>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">College</th>
+                  <th scope="col">Primary admin email</th>
+                  <th scope="col">Portal status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for college in colleges %}
+                  <tr>
+                    <td>
+                      <span class="table-primary">{{ college.name }}</span>
+                      <span class="table-secondary">College ID <span class="mono">{{ college.college_id }}</span></span>
+                    </td>
+                    <td>{{ college.admin_email|default:"Not assigned" }}</td>
+                    <td>
+                      {% if not college.portal_ready %}
+                        <span class="badge badge-warning">Setup required</span>
+                      {% elif not college.is_active %}
+                        <span class="badge badge-danger">Suspended</span>
+                      {% elif not college.college_admins %}
+                        <span class="badge badge-warning">Admin required</span>
+                      {% else %}
+                        <span class="badge badge-success">Ready</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="actions">
+                        <a class="button button-small button-secondary" href="{% url 'super_admin_edit_college' college.pk %}">Edit college</a>
+                        <form method="post" action="{% url 'super_admin_toggle_college' college.pk %}">
+                          {% csrf_token %}
+                          <button class="button button-small button-secondary" type="submit">
+                            {% if college.is_active %}Suspend{% else %}Activate{% endif %}
+                          </button>
+                        </form>
+                        {% if college.is_active and college.portal_ready %}
+                          <a class="button button-small button-quiet" href="/{{ college.url_slug }}/login/" target="_blank" rel="noopener">Open portal</a>
+                        {% elif not college.portal_ready %}
+                          <a class="button button-small button-quiet" href="{% url 'super_admin_provision' %}?college_id={{ college.college_id|urlencode }}">Complete setup</a>
+                        {% endif %}
+                      </div>
+                      {% if college.college_admins %}
+                        <div class="admin-actions">
+                          {% for admin in college.college_admins %}
+                            <div class="admin-action">
+                              <a class="button button-small button-secondary" href="{% url 'super_admin_edit_college_admin' college.pk admin.id %}">Edit {{ admin.full_name }}</a>
+                              {% if admin.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}
+                            </div>
+                          {% endfor %}
+                        </div>
+                      {% endif %}
+                      {% if college.portal_ready %}
+                        <a class="button button-small button-quiet create-admin-link" href="{% url 'super_admin_create_college_admin' college.pk %}">+ Add college admin</a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4"><div class="empty-state"><span class="empty-title">No colleges registered yet</span>Add a college to create its portal, then assign its first administrator.</div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {% if logs %}
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <h2>Recent provisioning activity</h2>
+              <p class="section-caption">Latest college setup and administrator changes.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">College</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for log in logs %}
+                    <tr>
+                      <td>{{ log.created_at|date:"M j, Y, H:i" }}</td>
+                      <td><span class="table-primary">{{ log.college_name }}</span><span class="table-secondary">ID {{ log.college_id }}</span></td>
+                      <td><span class="badge {% if log.status == 'active' %}badge-success{% elif log.status == 'failed' %}badge-danger{% else %}badge-neutral{% endif %}">{{ log.get_status_display }}</span></td>
+                      <td>{{ log.log_details }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

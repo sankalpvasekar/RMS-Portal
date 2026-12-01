@@ -1,0 +1,65 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}Support Tickets | Rise LMS Central{% endblock %}
+{% block body %}
+<div class="shell">
+  {% with active_page="tickets" %}{% include "home/super_admin/_sidebar.html" %}{% endwith %}
+  <main class="main">
+    <div class="page">
+      <header class="page-header">
+        <div class="page-header-copy">
+          <p class="eyebrow">Platform support</p>
+          <h1>Support tickets</h1>
+          <p class="page-description">Review requests and incident reports submitted by college administrators.</p>
+        </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Back to dashboard</a>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Submitted</th>
+                <th scope="col">College</th>
+                <th scope="col">Sender</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ticket in tickets %}
+                <tr>
+                  <td>{{ ticket.created_at|date:"M j, Y, H:i" }}</td>
+                  <td><span class="table-primary">{{ ticket.college_id }}</span></td>
+                  <td>{{ ticket.sender_email }}</td>
+                  <td>{{ ticket.subject }}</td>
+                  <td>
+                    {% if ticket.status == 'resolved' %}
+                      <span class="badge badge-success">{{ ticket.get_status_display }}</span>
+                    {% elif ticket.status == 'in_progress' %}
+                      <span class="badge badge-warning">{{ ticket.get_status_display }}</span>
+                    {% else %}
+                      <span class="badge badge-neutral">{{ ticket.get_status_display }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5">
+                    <div class="empty-state">
+                      <span class="empty-title">No support tickets</span>
+                      There are no support requests to review right now.
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

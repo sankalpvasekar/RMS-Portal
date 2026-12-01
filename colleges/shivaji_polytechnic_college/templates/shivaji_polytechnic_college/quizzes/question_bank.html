@@ -1,0 +1,37 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Faculty-private assessment content</p>
+<h1>{% if editing_question %}Edit question{% else %}Question bank{% endif %}</h1>
+<section class="form-shell">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endfor %}
+    <button class="primary-button" type="submit">Save question</button>
+    {% if editing_question %}<a class="secondary-button" href="{% url 'college_001:question_bank' %}">Cancel edit</a>{% endif %}
+  </form>
+</section>
+{% if editing_question %}
+  <h2>Version history</h2>
+  <div class="table-wrap"><table><thead><tr><th>Version</th><th>Saved</th><th>Prompt snapshot</th></tr></thead><tbody>
+  {% for version in versions %}<tr><td>v{{ version.version_number }}</td><td>{{ version.created_at }}</td><td>{{ version.snapshot.prompt|truncatechars:160 }}</td></tr>
+  {% empty %}<tr><td colspan="3">No versions have been archived.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endif %}
+<h2>Your private questions</h2>
+<div class="resource-grid">
+{% for question in questions %}
+  <article class="resource-card">
+    <span class="resource-type">{{ question.subject.code }} · {{ question.get_question_type_display }}</span>
+    <h3>{{ question.prompt|truncatechars:180 }}</h3>
+    <p>{{ question.unit.title|default:"No unit" }}{% if question.topic %} · {{ question.topic.title }}{% endif %} · v{{ question.version }}</p>
+    <div class="inline-actions">
+      <a class="secondary-button" href="{% url 'college_001:question_edit' question.id %}">Edit</a>
+      <form method="post" action="{% url 'college_001:question_archive' question.id %}">{% csrf_token %}<button type="submit">Archive</button></form>
+    </div>
+  </article>
+{% empty %}<p>No private questions have been added.</p>{% endfor %}
+</div>
+{% endblock %}

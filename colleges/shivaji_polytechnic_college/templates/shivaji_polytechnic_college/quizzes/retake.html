@@ -1,0 +1,13 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>Grant special retake · {{ quiz.title }}</h1>
+<section class="form-shell">
+  <p>A retake can be granted only to an enrolled student who has already attempted this quiz and has no published result. The reason is retained in the audit history.</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary-button" type="submit">Grant retake</button></form>
+</section>
+<h2>Retake audit history</h2>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Reason</th><th>Granted by</th><th>Created</th><th>Used</th></tr></thead><tbody>
+{% for grant in grants %}<tr><td>{{ grant.student.account.full_name }}</td><td>{{ grant.reason }}</td><td>{{ grant.granted_by.full_name }}</td><td>{{ grant.created_at }}</td><td>{{ grant.consumed_at|default:"Not used" }}</td></tr>
+{% empty %}<tr><td colspan="5">No special retakes are recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

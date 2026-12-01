@@ -1,0 +1,33 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Results are permanently locked after publication</p><h1>Publish results · {{ quiz.title }}</h1>
+<section class="form-shell">
+  <p>Preview the eligible results below. Only fully evaluated attempts can be published. Published marks cannot be edited or withdrawn.</p>
+  <form method="post" id="publish-results">
+    {% csrf_token %}
+    <label><input type="radio" name="scope" value="all" checked> Publish all eligible results</label>
+    <label><input type="radio" name="scope" value="individual"> Publish selected students only</label>
+    <div class="table-wrap">
+      <table><thead><tr><th>Include</th><th>Student</th><th>Attempts</th><th>Selected score</th><th>Possible</th></tr></thead><tbody>
+      {% for row in eligible %}
+        <tr><td><input type="checkbox" name="student_ids" value="{{ row.student.id }}"></td>
+          <td>{{ row.student.account.full_name }}</td><td>{{ row.attempts }}</td>
+          <td>{{ row.attempt.earned_points }}</td><td>{{ row.attempt.possible_points }}</td></tr>
+      {% empty %}<tr><td colspan="5">No fully evaluated unpublished results are available.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    <p><label for="confirmation">Type PUBLISH to confirm</label><input id="confirmation" name="confirmation" required autocomplete="off"></p>
+    <button class="primary-button" type="submit" onclick="return confirm('Publish selected results? Published marks are permanent.')">Publish results</button>
+  </form>
+</section>
+<h2>Published results</h2>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Score</th><th>Possible</th><th>Published</th></tr></thead><tbody>
+{% for result in results %}<tr><td>{{ result.student.account.full_name }}</td><td>{{ result.earned_points }}</td><td>{{ result.possible_points }}</td><td>{{ result.published_at }}</td></tr>
+{% empty %}<tr><td colspan="4">No results have been published.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Publication audit history</h2>
+<div class="table-wrap"><table><thead><tr><th>Published</th><th>Scope</th><th>By</th><th>Students</th></tr></thead><tbody>
+{% for event in events %}<tr><td>{{ event.created_at }}</td><td>{{ event.get_scope_display }}</td><td>{{ event.published_by.full_name }}</td><td>{{ event.published_student_ids|length }}</td></tr>
+{% empty %}<tr><td colspan="4">No publication events are recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

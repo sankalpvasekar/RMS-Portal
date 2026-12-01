@@ -1,0 +1,52 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}Add College | Rise LMS Central{% endblock %}
+{% block body %}
+<div class="shell">
+  {% with active_page="provision" %}{% include "home/super_admin/_sidebar.html" %}{% endwith %}
+  <main class="main">
+    <div class="page">
+      <header class="page-header">
+        <div class="page-header-copy">
+          <p class="eyebrow">College onboarding</p>
+          <h1>Add college</h1>
+          <p class="page-description">Enter the college name. Rise LMS will set up its portal and then continue to College Admin setup.</p>
+        </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Back to dashboard</a>
+        </div>
+      </header>
+
+      {% include "home/super_admin/_messages.html" %}
+
+      <section class="panel form-card">
+        <form method="post">
+          {% csrf_token %}
+          {% if college_id %}<input type="hidden" name="college_id" value="{{ college_id }}">{% endif %}
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="college-name">College name</label>
+              <input id="college-name" type="text" name="name" required maxlength="200" value="{{ college_name }}" placeholder="e.g. Government Engineering College Pune">
+              <p class="field-help">The portal URL and college database folder are based on this name.</p>
+            </div>
+            <div class="field field-full">
+              <div class="checkbox-field">
+                <input id="college-active" type="checkbox" name="is_active" {% if college_is_active %}checked{% endif %}>
+                <label for="college-active">Active - show this college on the public homepage</label>
+              </div>
+            </div>
+            {% if college_id %}
+              <div class="form-note">Completing setup for the existing college record. Its internal identifier remains unchanged.</div>
+            {% else %}
+              <div class="form-note">The college identifier is assigned automatically. After setup, you will add the first College Admin in a separate step.</div>
+            {% endif %}
+            <div class="form-actions">
+              <button class="button" type="submit">Save and continue</button>
+              <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Cancel</a>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

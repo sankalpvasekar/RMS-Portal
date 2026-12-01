@@ -1,0 +1,4 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<h1>Preview result publication: {{ a.title }}</h1><p>Only fully evaluated latest versions can publish. Published marks and feedback are permanently locked.</p>{% for r in rows %}<article><h2>Student ID {{ r.student_id }} ? Version {{ r.version.number }}</h2>{% if r.evaluation %}<p>{{ r.evaluation.marks }} / {{ a.maximum_marks }}</p><p>{{ r.evaluation.feedback|linebreaksbr }}</p>{% else %}<p>Evaluation incomplete ? publication blocked.</p>{% endif %}</article>{% empty %}<p>No unpublished submissions selected.</p>{% endfor %}<form method="post">{% csrf_token %}<input type="hidden" name="preview_token" value="{{ preview_token }}">{% if student_id %}<input type="hidden" name="student" value="{{ student_id }}">{% endif %}<label>Type PUBLISH to confirm <input name="confirmation" required pattern="PUBLISH"></label><button>Publish marks and feedback</button></form>
+{% endblock %}

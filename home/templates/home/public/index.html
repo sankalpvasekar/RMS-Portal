@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rise LMS &bull; Enterprise Multi-College Learning Platform</title>
+  <style>
+    :root {
+      --navy: #102A43;
+      --navy-light: #243B53;
+      --blue: #2563EB;
+      --teal: #14B8A6;
+      --bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --text: #102A43;
+      --text-muted: #627D98;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--navy); color: white; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand span { color: var(--teal); }
+    nav a { color: white; text-decoration: none; font-size: 0.95rem; font-weight: 600; margin-left: 20px; transition: color 0.2s; }
+    nav a:hover { color: var(--teal); }
+    
+    .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%); color: white; padding: 80px 32px; text-align: center; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin-bottom: 16px; font-weight: 800; letter-spacing: -0.03em; }
+    .hero p { font-size: 1.2rem; color: #D9E2EC; max-width: 750px; margin: 0 auto 32px auto; }
+    .cta-btn { background: var(--blue); color: white; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 1rem; display: inline-block; transition: background 0.2s; }
+    .cta-btn:hover { background: #1D4ED8; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 60px 24px; }
+    .section-title { text-align: center; margin-bottom: 40px; }
+    .section-title h2 { font-size: 2rem; color: var(--navy); margin-bottom: 8px; }
+    .section-title p { color: var(--text-muted); }
+
+    .college-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+    .college-card { background: white; border: 1px solid #D9E2EC; border-radius: 12px; padding: 28px; box-shadow: 0 4px 14px rgba(16,42,67,0.05); transition: transform 0.2s, box-shadow 0.2s; }
+    .college-card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(16,42,67,0.1); }
+    .college-id-badge { background: #DBEAFE; color: #1E40AF; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: inline-block; margin-bottom: 14px; }
+    .college-card h3 { font-size: 1.3rem; margin-bottom: 10px; color: var(--navy); }
+    .college-card p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; }
+    .portal-link { display: block; text-align: center; background: var(--navy); color: white; padding: 10px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: background 0.2s; }
+    .portal-link:hover { background: var(--blue); }
+
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 50px; }
+    .feature-card { background: white; border: 1px solid #D9E2EC; border-radius: 10px; padding: 24px; }
+    .feature-icon { font-size: 2rem; margin-bottom: 12px; color: var(--blue); }
+    .feature-card h4 { font-size: 1.15rem; margin-bottom: 8px; color: var(--navy); }
+    .feature-card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+    footer { background: var(--navy); color: #829AB1; padding: 32px; text-align: center; font-size: 0.9rem; }
+    footer a { color: #D9E2EC; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Rise <span>LMS</span></div>
+    <nav>
+      <a href="#colleges">Institutions</a>
+      <a href="#features">Architecture</a>
+      <a href="{% url 'super_admin_login' %}">Central Admin</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Enterprise Multi-College Learning Platform</h1>
+    <p>High-performance academic management, weighted gradebooks, real-time analytics, automated attendance, and certified credentials with strict institutional database isolation.</p>
+    <a href="#colleges" class="cta-btn">Access Institution Portals &darr;</a>
+  </section>
+
+  <main class="container">
+    <section id="colleges">
+      <div class="section-title">
+        <h2>Registered Institutions</h2>
+        <p>Select your institution to access faculty, student, HOD, and administrative portals</p>
+      </div>
+      <div class="college-grid">
+        {% for college in colleges %}
+          <article class="college-card">
+            <span class="college-id-badge">ID: {{ college.college_id }}</span>
+            <h3>{{ college.name }}</h3>
+            <p>Active collegiate academic ecosystem with automated attendance, quizzes, assignments, and verifiable certifications.</p>
+            <a href="/{{ college.url_slug }}/login/" class="portal-link">Launch {{ college.name }} Portal &rarr;</a>
+          </article>
+        {% empty %}
+          <p style="text-align:center; color: var(--text-muted);">No colleges registered yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="features" style="margin-top: 80px;">
+      <div class="section-title">
+        <h2>Enterprise Architecture & Security</h2>
+        <p>Engineered for high-availability collegiate environments</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">&#x1F512;</div>
+          <h4>Database Isolation</h4>
+          <p>Every college operates within an independent database partition, ensuring complete data privacy and cross-college security.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">&#x1F4CA;</div>
+          <h4>Weighted Gradebook</h4>
+          <p>Custom faculty assessment categories, highest/latest published quiz integration, and immutable calculation audits.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">&#x1F393;</div>
+          <h4>Verifiable Certificates</h4>
+          <p>Instant cryptographic QR-code verification, criteria-based eligibility, and PDF certificate generation.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">&#x1F4F1;</div>
+          <h4>Progressive Web App</h4>
+          <p>Full responsive layout, offline static shell, and seamless mobile learning experience for students on the go.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Rise Electronics &bull; Rise LMS Central Enterprise Architecture &bull; All Rights Reserved.</p>
+    <p style="margin-top: 8px;"><a href="{% url 'super_admin_login' %}">Central Super Admin Portal</a></p>
+  </footer>
+</body>
+</html>

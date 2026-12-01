@@ -1,0 +1,82 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="analytics-shell">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <span class="badge">Faculty Analytics</span>
+      <h1>Course Performance & Engagement Overview</h1>
+      <p class="subtitle">{{ faculty.full_name }} &bull; {{ faculty.department.name }}</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="?export=xlsx" class="btn-sm btn-primary">Export Excel</a>
+      <a href="?export=pdf" class="btn-sm btn-primary">Export PDF</a>
+    </div>
+  </div>
+
+  <div class="analytics-card">
+    <h2>Assigned Courses Overview</h2>
+    <div class="table-wrap">
+      <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+      <thead>
+        <tr style="background: #102A43; color: white; text-align: left;">
+          <th style="padding: 10px;">Course</th>
+          <th style="padding: 10px;">Students</th>
+          <th style="padding: 10px;">Topics</th>
+          <th style="padding: 10px;">Quizzes</th>
+          <th style="padding: 10px;">Assignments</th>
+          <th style="padding: 10px;">Sessions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in analytics.courses_data %}
+          <tr style="border-bottom: 1px solid #E2E8F0;">
+            <td style="padding: 10px;"><strong>{{ c.offering.title }}</strong> ({{ c.offering.code }})</td>
+            <td style="padding: 10px;">{{ c.enrolled_count }}</td>
+            <td style="padding: 10px;">{{ c.topics_count }}</td>
+            <td style="padding: 10px;">{{ c.quizzes_count }}</td>
+            <td style="padding: 10px;">{{ c.assignments_count }}</td>
+            <td style="padding: 10px;">{{ c.sessions_count }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" style="padding: 15px; text-align: center; color: #64748B;">No courses assigned.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="analytics-card">
+    <h2>At-Risk Student Indicators (<75% Attendance or Low Progress)</h2>
+    {% if analytics.at_risk_students %}
+      <div class="table-wrap">
+        <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+        <thead>
+          <tr style="background: #991B1B; color: white; text-align: left;">
+            <th style="padding: 10px;">Student Name</th>
+            <th style="padding: 10px;">Course</th>
+            <th style="padding: 10px;">Attendance %</th>
+            <th style="padding: 10px;">Course Progress %</th>
+            <th style="padding: 10px;">Alert Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in analytics.at_risk_students %}
+            <tr style="border-bottom: 1px solid #FEE2E2;">
+              <td style="padding: 10px;"><strong>{{ r.student.account.full_name }}</strong></td>
+              <td style="padding: 10px;">{{ r.offering.title }}</td>
+              <td style="padding: 10px;"><span class="shortage">{{ r.attendance_pct }}%</span></td>
+              <td style="padding: 10px;">{{ r.progress_pct }}%</td>
+              <td style="padding: 10px; font-weight: 600; color: #991B1B;">{{ r.reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="empty-state" style="color: #16A34A; font-weight: 600;">&#x2714; No students are currently flagged at-risk across your courses.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

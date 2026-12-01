@@ -1,0 +1,4 @@
+{% extends 'shivaji_polytechnic_college/learning_analytics/base.html' %}
+{% block analytics_content %}
+<h1>{{ offering.title }} &middot; Live class</h1><section class="analytics-card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary-button">Save live class</button></form></section><section class="analytics-card"><h2>Schedule history</h2>{% for a in audits %}<p>{{ a.created_at }} &middot; {{ a.actor.full_name }} &middot; {{ a.reason }} &middot; {{ a.after.status }}</p>{% empty %}<p>No schedule changes yet.</p>{% endfor %}</section>
+{% endblock %}

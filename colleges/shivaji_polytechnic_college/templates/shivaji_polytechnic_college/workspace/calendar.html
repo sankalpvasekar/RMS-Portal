@@ -1,0 +1,31 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:student_workspace' %}" class="btn-link">&larr; Back to Workspace</a>
+      <h1>Personal Study Calendar & Deadlines</h1>
+      <p class="subtitle">Timeline of upcoming quizzes, assignments, live classes, and personal tasks</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Schedule & Milestones</h2>
+    {% if calendar_items %}
+      <div class="timeline-container">
+        {% for item in calendar_items %}
+          <div class="timeline-entry entry-{{ item.type }}">
+            <div class="timeline-date"><strong>{{ item.date|date:"D, M d" }}</strong></div>
+            <div class="timeline-content">
+              <span class="badge badge-{{ item.type }}">{{ item.type|upper }}</span>
+              <span class="timeline-title">{{ item.title }}</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No scheduled events or deadlines in your calendar.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

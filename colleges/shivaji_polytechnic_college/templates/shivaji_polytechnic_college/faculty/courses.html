@@ -1,0 +1,122 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto; padding: 24px 20px;">
+  <header style="margin-bottom: 24px; border-bottom: 2px solid #090d16; padding-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+    <div>
+      <p style="text-transform: uppercase; letter-spacing: 0.1em; font-size: 11px; font-weight: 800; color: #047857; margin: 0 0 4px 0;">Faculty Academic Workspace &middot; {{ college.name }}</p>
+      <h1 style="font-size: 26px; font-weight: 900; color: #090d16; margin: 0 0 6px 0; letter-spacing: -0.02em;">Allocated Teaching Courses</h1>
+      <p style="margin: 0; font-size: 13px; color: #64748b;">Manage sections, curate learning materials & Drive resources, and track student rosters for your assigned subjects.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <span style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 6px;">
+        🟢 {{ active_courses|length }} Active Course(s)
+      </span>
+      {% if archived_courses %}
+      <span style="background: #f8fafc; border: 1px solid #e2e8f0; color: #64748b; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 6px;">
+        🔒 {{ archived_courses|length }} Archived
+      </span>
+      {% endif %}
+    </div>
+  </header>
+
+  <!-- ACTIVE ALLOCATIONS -->
+  <section style="margin-bottom: 36px;">
+    <h2 style="font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #090d16; margin: 0 0 16px 0;">
+      Ongoing Term Courses
+    </h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px;">
+      {% for course in active_courses %}
+        <article style="background: #ffffff; border: 2px solid #047857; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(4,120,87,0.08); position: relative; overflow: hidden;">
+          <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #047857;"></div>
+          <div>
+            <!-- BREADCRUMB HIERARCHY FOR COURSE -->
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <span style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ course.academic_year.name|default:"Active Batch" }}</span>
+              <span>&rsaquo;</span>
+              <span style="color: #047857; font-weight: 900;">{{ course.department.code }}</span>
+              <span>&rsaquo;</span>
+              <span style="background: #ecfdf5; color: #047857; padding: 2px 6px; border-radius: 4px;">{{ course.semester.name }}</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="background: #047857; color: #ffffff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em;">
+                {{ course.code }}
+              </span>
+              <span style="font-size: 11px; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 4px;">
+                🟢 Active Ongoing Term
+              </span>
+            </div>
+
+            <h3 style="font-size: 18px; font-weight: 900; color: #090d16; margin: 0 0 6px 0; line-height: 1.3;">
+              {{ course.title }}
+            </h3>
+
+            <p style="font-size: 12px; color: #64748b; margin: 0 0 16px 0; line-height: 1.5;">
+              {{ course.description|default:"Curriculum content, sections, and drive learning materials."|truncatewords:20 }}
+            </p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; margin-bottom: 16px;">
+              <div>
+                <div style="font-size: 16px; font-weight: 900; color: #0f172a;">{{ course.units_count }}</div>
+                <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b;">Sections</div>
+              </div>
+              <div style="border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0;">
+                <div style="font-size: 16px; font-weight: 900; color: #0f172a;">{{ course.resources_count }}</div>
+                <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b;">PDF &amp; Links</div>
+              </div>
+              <div>
+                <div style="font-size: 16px; font-weight: 900; color: #047857;">{{ course.students_count }}</div>
+                <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b;">Enrolled</div>
+              </div>
+            </div>
+          </div>
+
+          <a href="{% url 'college_001:course_builder' course.id %}" style="display: block; text-align: center; padding: 10px; font-size: 12px; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #047857 0%, #10b981 100%); color: #ffffff; text-decoration: none; box-shadow: 0 2px 6px rgba(4,120,87,0.25);">
+            Open Course Builder &amp; Materials &rarr;
+          </a>
+        </article>
+      {% empty %}
+        <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 32px; text-align: center; grid-column: 1 / -1;">
+          <p style="margin: 0; color: #64748b; font-size: 14px;">No active courses are currently allocated to your faculty account.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ARCHIVED / CLOSED COURSES -->
+  {% if archived_courses %}
+  <section style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #e2e8f0;">
+    <h2 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin: 0 0 14px 0;">
+      Archived / Closed Academic Year Courses (View-Only)
+    </h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;">
+      {% for course in archived_courses %}
+        <article style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; opacity: 0.9;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+            <span style="background: #64748b; color: #ffffff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">
+              {{ course.code }}
+            </span>
+            <span style="background: #fffbeb; color: #92400e; border: 1px solid #fde68a; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">
+              🔒 Archived Batch {{ course.academic_year.name }}
+            </span>
+          </div>
+
+          <h3 style="font-size: 16px; font-weight: 700; color: #334155; margin: 0 0 4px 0;">
+            {{ course.title }}
+          </h3>
+          <div style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
+            {{ course.department.code }} &middot; {{ course.semester.name }}
+          </div>
+
+          <a href="{% url 'college_001:course_builder' course.id %}" class="secondary-button" style="display: block; text-align: center; text-decoration: none; padding: 8px; font-size: 12px;">
+            View Course Content (Read-Only) &rarr;
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Your saved learning</p><h1>Bookmarks</h1>
+<div class="resource-grid">{% for item in bookmarks %}
+  <article class="resource-card"><span class="resource-type">{{ item.resource.offering.code }}</span>
+    <h2>{{ item.resource.title }}</h2><p>{{ item.resource.offering.title }}</p>
+    <a class="primary-button" href="{% url 'college_001:learning_viewer' item.resource.id %}">Open resource</a>
+  </article>
+{% empty %}<p>No available bookmarked resources.</p>{% endfor %}</div>
+{% endblock %}

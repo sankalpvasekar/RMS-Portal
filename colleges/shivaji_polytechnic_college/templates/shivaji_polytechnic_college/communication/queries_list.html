@@ -1,0 +1,51 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Academic Communication</span>
+      <h1>Student & Faculty Academic Queries</h1>
+      <p class="subtitle">Direct course doubt clearance and academic discussion threads</p>
+    </div>
+    {% if is_student %}
+      <a href="{% url 'college_001:create_academic_query' %}" class="btn-sm btn-primary">+ Ask Faculty a Query</a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Query Discussion Threads</h2>
+    {% if threads %}
+      <ul class="item-list">
+        {% for t in threads %}
+          <li class="item-row" style="padding: 14px 0;">
+            <div style="flex: 1;">
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+                <span class="badge" style="background: {% if t.status == 'open' %}#FEF3C7; color: #92400E;{% else %}#DCFCE7; color: #166534;{% endif %}">{{ t.get_status_display }}</span>
+                <span class="badge">{{ t.offering.code }}</span>
+                <a href="{% url 'college_001:academic_query_detail' t.pk %}" style="text-decoration:none; color: #102A43;">
+                  <strong>{{ t.subject }}</strong>
+                </a>
+              </div>
+              <div style="font-size: 0.85rem; color: #64748B;">
+                {% if is_student %}
+                  With Faculty: <strong>{{ t.faculty.full_name }}</strong>
+                {% else %}
+                  From Student: <strong>{{ t.student.account.full_name }}</strong> ({{ t.student.account.enrollment_number }})
+                {% endif %}
+                &bull; Updated: {{ t.updated_at|timesince }} ago &bull; {{ t.messages.count }} message(s)
+              </div>
+            </div>
+            <div>
+              <a href="{% url 'college_001:academic_query_detail' t.pk %}" class="btn-sm btn-primary">Open Thread &rarr;</a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">No query threads found. {% if is_student %}<a href="{% url 'college_001:create_academic_query' %}">Ask your first question</a>.{% endif %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

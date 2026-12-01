@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ college.name|default:"Shivaji Polytechnic College" }} LMS</title>
+  <link rel="manifest" href="{% static 'shivaji_polytechnic_college/manifest.json' %}">
+  <meta name="theme-color" content="#102A43">
+  <link rel="stylesheet" href="{% static 'shivaji_polytechnic_college/css/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'shivaji_polytechnic_college/css/workspace.css' %}">
+  <link rel="stylesheet" href="{% static 'shivaji_polytechnic_college/css/assignments.css' %}">
+  <link rel="stylesheet" href="{% static 'shivaji_polytechnic_college/css/learning-analytics.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if account %}
+  <aside class="sidebar">
+    <div class="brand">
+      <strong style="font-size: 18px; font-weight: 900; letter-spacing: -0.02em;">🎓 LMS Portal</strong>
+      <span style="font-size: 12px; font-weight: 600; color: #cbd5e1; line-height: 1.3;">{{ college.name }}</span>
+      <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; display: inline-block; width: fit-content; margin-top: 4px; color: #a5b4fc;">
+        {{ role|upper }}
+      </span>
+    </div>
+    <nav>
+      <a href="{% url 'college_001:dashboard' %}">📊 Dashboard</a>
+
+      {% if role == 'admin' %}
+        <a href="{% url 'college_001:admin_academics' %}?view=years">📅 Academic Years</a>
+        <a href="{% url 'college_001:admin_academics' %}">🗺️ Academic Workspace</a>
+        <a href="{% url 'college_001:dashboard' %}?view=staff#section-staff">👥 Staff Management</a>
+        <a href="{% url 'college_001:dashboard' %}?view=departments#section-departments">🏢 Departments</a>
+      {% endif %}
+
+      {% if role == 'hod' %}
+        <a href="{% url 'college_001:hod_academics' %}?view=years">📅 Academic Batches</a>
+        <a href="{% url 'college_001:hod_academics' %}">🏢 Department Curriculum</a>
+        <a href="{% url 'college_001:hod_academics' %}?tab=teachers">👨‍🏫 Teacher Allocations</a>
+        <a href="{% url 'college_001:hod_academics' %}?tab=students">👥 Student Roster</a>
+      {% endif %}
+
+      {% if role == 'faculty' %}
+        <a href="{% url 'college_001:faculty_courses' %}">📚 Allocated Courses</a>
+      {% endif %}
+
+      {% if role == 'student' %}
+        <a href="{% url 'college_001:student_courses' %}">📚 My Subjects</a>
+      {% endif %}
+
+      <a href="{% url 'college_001:password_change' %}">Change Password</a>
+    </nav>
+    <a class="logout" href="{% url 'college_001:college_logout' %}">Logout</a>
+  </aside>
+  <main class="workspace">
+  {% else %}
+  <main class="auth-layout">
+  {% endif %}
+    {% if messages %}
+      {% for message in messages %}<div class="notice">{{ message }}</div>{% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/shivaji_polytechnic_college/js/service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

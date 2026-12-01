@@ -1,0 +1,1300 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  .academics-container {
+    max-width: 1240px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+    padding-bottom: 60px;
+  }
+  .academics-header {
+    border-bottom: 2.5px solid #4f46e5;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .academics-header .kicker {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin: 0 0 6px 0;
+  }
+  .academics-header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin: 0;
+    color: #0f172a;
+  }
+  .academics-header p.subtitle {
+    margin: 6px 0 0 0;
+    font-size: 14px;
+    color: #475569;
+  }
+
+  .panel-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    padding: 24px;
+  }
+
+  .breadcrumb-nav {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .breadcrumb-nav a {
+    color: #4f46e5;
+    text-decoration: none;
+  }
+  .breadcrumb-nav a:hover {
+    text-decoration: underline;
+  }
+  .breadcrumb-nav .current-crumb {
+    color: #0f172a;
+    font-weight: 900;
+  }
+
+  /* BUTTON STYLING */
+  .btn-action-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 9px 18px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(30, 27, 75, 0.2);
+    transition: all 0.15s ease;
+  }
+  .btn-action-primary:hover {
+    background: #0f172a;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .btn-action-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #334155;
+    border: 1.5px solid #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-action-secondary:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+
+  .form-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .form-card h4 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #090d16;
+  }
+  .form-card input[type="text"],
+  .form-card select {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 13px;
+    background: #ffffff;
+    box-sizing: border-box;
+  }
+</style>
+
+<div class="academics-container">
+  <!-- MASTHEAD -->
+  <header class="academics-header">
+    <div>
+      <p class="kicker">Institutional Administration &middot; {{ college.name }}</p>
+      <h1>Curriculum &amp; Academic Workspace</h1>
+      <p class="subtitle">Streamlined hierarchical control: Batches &rarr; Departments &rarr; Divisions / Class &rarr; Semesters &rarr; 4 Action Modules.</p>
+    </div>
+    <div>
+      <a href="{% url 'college_001:dashboard' %}" class="btn-action-secondary">
+        &larr; Back to Admin Dashboard
+      </a>
+    </div>
+  </header>
+
+  <div class="panel-card">
+    {% if show_years_hub %}
+      <!-- ============================================================== -->
+      <!-- DEDICATED ACADEMIC BATCHES & COHORTS HUB                       -->
+      <!-- ============================================================== -->
+      <div style="border-bottom: 2px solid #090d16; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+        <div>
+          <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #6366f1;">
+            Institutional Batches Hub
+          </span>
+          <h2 style="margin: 4px 0 0 0; font-size: 24px; font-weight: 900; color: #090d16;">
+            📅 Academic Years &amp; Student Cohorts
+          </h2>
+          <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+            Select an academic year to manage branch curriculums, or create and close cohort batches.
+          </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <a href="?year_id={{ current_year.id|default:curriculum_year.id }}" class="btn-action-primary" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
+            Open Current Active Batch ({{ current_year.name|default:curriculum_year.name }}) &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 380px; gap: 26px; align-items: start;">
+        <!-- LEFT: ALL ACADEMIC YEARS LIST -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h4 style="margin: 0; font-size: 16px; font-weight: 900; color: #1e293b;">
+              Configured Academic Batches ({{ academic_years|length }})
+            </h4>
+            <span style="font-size: 12px; font-weight: 700; color: #64748b;">
+              🟢 {{ active_years|length }} Active &middot; 🔒 {{ archived_years|length }} Archived
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr; gap: 14px;">
+            {% for yr in academic_years %}
+              <div style="background: {% if yr.is_active %}#ffffff{% else %}#f8fafc{% endif %}; border: 2px solid {% if yr.is_current %}#16a34a{% elif yr.is_active %}#6366f1{% else %}#cbd5e1{% endif %}; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <span style="font-size: 17px; font-weight: 900; color: #090d16;">
+                      {{ yr.name }}
+                    </span>
+                    {% if yr.is_current %}
+                      <span style="font-size: 10px; font-weight: 900; background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 2px 8px; border-radius: 4px;">
+                        CURRENT ACTIVE BATCH
+                      </span>
+                    {% elif yr.is_active %}
+                      <span style="font-size: 10px; font-weight: 800; background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 4px;">
+                        🟢 ACTIVE
+                      </span>
+                    {% else %}
+                      <span style="font-size: 10px; font-weight: 800; background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 4px;">
+                        🔒 ARCHIVED / CLOSED
+                      </span>
+                    {% endif %}
+                  </div>
+                  <div style="font-size: 12px; color: #64748b;">
+                    Period: {{ yr.starts_on|date:"M Y" }} &ndash; {{ yr.ends_on|date:"M Y" }}
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <form method="post" action="{% url 'college_001:toggle_academic_year_status' yr.id %}" style="display: inline; margin: 0;">
+                    {% csrf_token %}
+                    {% if yr.is_active %}
+                      <button type="submit" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer;" onclick="return confirm('Close Academic Year {{ yr.name }}? Data will be archived in read-only mode.');">
+                        🔒 Close Batch
+                      </button>
+                    {% else %}
+                      <button type="submit" style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer;" onclick="return confirm('Re-open Academic Year {{ yr.name }}?');">
+                        🟢 Open Batch
+                      </button>
+                    {% endif %}
+                  </form>
+
+                  <a href="?year_id={{ yr.id }}" style="display: inline-flex; align-items: center; gap: 6px; background: #090d16; color: #ffffff; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.18);">
+                    Open Branches &amp; Curriculum &rarr;
+                  </a>
+                </div>
+              </div>
+            {% empty %}
+              <div style="padding: 40px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 10px;">
+                No academic years configured yet. Create your first batch using the form on the right.
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- RIGHT: CREATE NEW ACADEMIC YEAR FORM -->
+        <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 22px;">
+          <h4 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 900; color: #090d16;">
+            + Create New Academic Batch
+          </h4>
+          <p style="margin: 0 0 16px 0; font-size: 12px; color: #64748b; line-height: 1.4;">
+            Register a new four-year cohort batch (e.g. 2026&ndash;2030). Previous batches will remain safely preserved in the database.
+          </p>
+
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="academic_year">
+            
+            <div style="margin-bottom: 12px;">
+              <label style="font-size: 11px; font-weight: 800; display: block; margin-bottom: 4px; color: #334155;">Batch Name / Label:</label>
+              {{ forms.academic_year.name }}
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <label style="font-size: 11px; font-weight: 800; display: block; margin-bottom: 4px; color: #334155;">Starts On (Date):</label>
+              {{ forms.academic_year.starts_on }}
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <label style="font-size: 11px; font-weight: 800; display: block; margin-bottom: 4px; color: #334155;">Ends On (Date):</label>
+              {{ forms.academic_year.ends_on }}
+            </div>
+
+            <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+              {{ forms.academic_year.is_current }}
+              <label for="{{ forms.academic_year.is_current.id_for_label }}" style="font-size: 12px; font-weight: 700; color: #1e293b; cursor: pointer;">
+                Set as Current Ongoing Batch
+              </label>
+            </div>
+
+            <button type="submit" style="width: 100%; padding: 10px 14px; font-size: 13px; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #090d16 0%, #334155 100%); color: #ffffff; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+              + Save New Academic Year Batch
+            </button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+    <!-- TOP CONTEXT BAR & BREADCRUMBS -->
+    <div style="border-bottom: 2px solid #090d16; padding-bottom: 16px; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <!-- BREADCRUMBS -->
+          <nav class="breadcrumb-nav">
+            <a href="?view=years">&laquo; All Batches</a>
+            <span>&rsaquo;</span>
+            <a href="?year_id={{ curriculum_year.id }}">Batch {{ curriculum_year.name }}</a>
+            {% if curriculum_dept %}
+              <span>&rsaquo;</span>
+              <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}">{{ curriculum_dept.code }}</a>
+            {% endif %}
+            {% if curriculum_division_name %}
+              <span>&rsaquo;</span>
+              <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id={{ curriculum_div_id }}">{{ curriculum_division_name }}</a>
+            {% endif %}
+            {% if curriculum_sem %}
+              <span>&rsaquo;</span>
+              <span class="current-crumb" style="color: #047857;">{{ curriculum_sem.name }}</span>
+            {% endif %}
+          </nav>
+
+          <h2 style="margin: 0; font-size: 22px; font-weight: 800; color: #090d16;">
+            {% if curriculum_sem %}
+              {{ curriculum_sem.name }} Workspace &middot; {{ curriculum_division_name }} &middot; {{ curriculum_dept.name }}
+            {% elif curriculum_division_name %}
+              {{ curriculum_division_name }} Semesters &middot; {{ curriculum_dept.name }} ({{ curriculum_dept.code }})
+            {% elif curriculum_dept %}
+              {{ curriculum_dept.name }} ({{ curriculum_dept.code }}) &middot; Divisions &amp; Class Setup
+            {% else %}
+              Academic Directory &middot; Batch {{ curriculum_year.name }}
+            {% endif %}
+          </h2>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="?view=years" style="font-size: 11px; font-weight: 800; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 6px; text-decoration: none;">
+            📅 Switch Batch
+          </a>
+          <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #64748b;">Selected:</span>
+          {% if curriculum_year.is_active %}
+            <span style="font-size: 12px; font-weight: 900; background: #15803d; color: #fff; padding: 4px 12px; border-radius: 6px;">
+              🟢 {{ curriculum_year.name }} (OPEN)
+            </span>
+          {% else %}
+            <span style="font-size: 12px; font-weight: 900; background: #dc2626; color: #fff; padding: 4px 12px; border-radius: 6px;">
+              🔴 {{ curriculum_year.name }} (CLOSED)
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- YEAR LOCK NOTICE (IF YEAR CLOSED) -->
+      {% if not curriculum_year.is_active %}
+        <div style="background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); border: 2px solid #dc2626; border-radius: 8px; padding: 12px 18px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 24px;">🔴</span>
+            <div>
+              <strong style="color: #7f1d1d; font-size: 14px;">Academic Year {{ curriculum_year.name }} is CLOSED / LOCKED (Read-Only)</strong>
+              <p style="margin: 2px 0 0 0; font-size: 12px; color: #991b1b; font-weight: 600;">Year is closed. All records, divisions, students, and courses are preserved in read-only format. Tap button to re-open.</p>
+            </div>
+          </div>
+          <form method="post" action="{% url 'college_001:toggle_academic_year_status' curriculum_year.id %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" style="background: #15803d; color: #ffffff; font-weight: 800; font-size: 12px; padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer;" onclick="return confirm('Re-open Academic Year {{ curriculum_year.name }}?');">
+              🟢 Tap to Open Year
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- LEVEL 1: CHOOSE DEPARTMENT (WHEN NO DEPT SELECTED)             -->
+    <!-- ============================================================== -->
+    {% if not curriculum_dept %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px;">
+          <div>
+            <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">
+              Step 1 of 4 &middot; Institutional Branches
+            </div>
+            <h3 style="margin: 4px 0 0 0; font-size: 19px; font-weight: 800; color: #090d16;">
+              Choose Department for Batch {{ curriculum_year.name }}
+            </h3>
+          </div>
+          <span style="font-size: 13px; color: #64748b; font-weight: 600;">
+            Click any department below to view its class or divisions
+          </span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+          {% for d in departments %}
+            <div style="background: #ffffff; border: 2.5px solid {% if d.code == 'FY' %}#6366f1{% elif d.code == 'CSE' %}#0284c7{% elif d.code == 'MECH' %}#d97706{% elif d.code == 'ENTC' %}#0d9488{% elif d.code == 'CIVIL' %}#e11d48{% else %}#ea580c{% endif %}; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(0,0,0,0.06); transition: all 0.15s ease;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <span style="font-size: 12px; font-weight: 900; background: {% if d.code == 'FY' %}#4f46e5{% elif d.code == 'CSE' %}#0284c7{% elif d.code == 'MECH' %}#d97706{% elif d.code == 'ENTC' %}#0d9488{% elif d.code == 'CIVIL' %}#e11d48{% else %}#ea580c{% endif %}; color: #ffffff; padding: 4px 10px; border-radius: 6px; letter-spacing: 0.05em;">
+                    {{ d.code }}
+                  </span>
+                  <span style="font-size: 12px; font-weight: 700; color: #64748b;">
+                    {{ d.sem_count }} Terms ({% if d.code == 'FY' %}Sem 1 &amp; 2{% else %}Sem 3 to 8{% endif %})
+                  </span>
+                </div>
+                <h4 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 900; color: #090d16;">
+                  {{ d.name }}
+                </h4>
+                <p style="margin: 0 0 16px 0; font-size: 12px; color: #64748b;">
+                  Head of Dept: <strong>{% if d.hod %}{{ d.hod.full_name }}{% else %}<span style="color: #94a3b8;">Unassigned</span>{% endif %}</strong>
+                </p>
+                <div style="display: flex; gap: 10px; font-size: 12px; font-weight: 700; margin-bottom: 16px; color: #475569; background: #f8fafc; padding: 8px 12px; border-radius: 6px;">
+                  <span>📖 {{ d.subject_count }} Subjects</span>
+                  <span>&middot;</span>
+                  <span>👥 {{ d.faculty_count }} Faculty</span>
+                </div>
+              </div>
+
+              <a href="?year_id={{ curriculum_year.id }}&dept_id={{ d.id }}" style="display: block; text-align: center; text-decoration: none; padding: 10px 16px; font-size: 13px; font-weight: 800; border-radius: 6px; background: {% if d.code == 'FY' %}linear-gradient(135deg, #4338ca 0%, #6366f1 100%){% elif d.code == 'CSE' %}linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%){% elif d.code == 'MECH' %}linear-gradient(135deg, #b45309 0%, #f59e0b 100%){% elif d.code == 'ENTC' %}linear-gradient(135deg, #0f766e 0%, #10b981 100%){% elif d.code == 'CIVIL' %}linear-gradient(135deg, #be123c 0%, #f43f5e 100%){% else %}linear-gradient(135deg, #c2410c 0%, #f97316 100%){% endif %}; color: #ffffff; box-shadow: 0 3px 8px rgba(0,0,0,0.12);">
+                Enter Department &rarr;
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    <!-- ============================================================== -->
+    <!-- LEVEL 2: CHOOSE DIVISION OR CLASS                              -->
+    <!-- ============================================================== -->
+    {% elif not curriculum_division and not is_single_class %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+          <a href="?year_id={{ curriculum_year.id }}" class="btn-action-secondary">
+            &larr; Back to Departments
+          </a>
+          <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">
+            Step 2 of 4 &middot; {% if curriculum_divisions %}Choose Division{% else %}Class Setup{% endif %}
+          </span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start;">
+          <!-- LEFT: CLASS OR DIVISIONS (NEVER BOTH TOGETHER) -->
+          <div>
+            <h3 style="margin: 0 0 6px 0; font-size: 19px; font-weight: 900; color: #090d16;">
+              {% if curriculum_divisions %}
+                Divisions &middot; {{ curriculum_dept.name }}
+              {% else %}
+                Class &middot; {{ curriculum_dept.name }}
+              {% endif %}
+            </h3>
+            <p style="margin: 0 0 18px 0; font-size: 13px; color: #64748b;">
+              {% if curriculum_divisions %}
+                Select a division below to enter its semester terms.
+              {% else %}
+                No divisions configured. All students study in one single class.
+              {% endif %}
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
+              {% if not curriculum_divisions %}
+                <!-- SINGLE CLASS CARD (ONLY WHEN 0 DIVISIONS) -->
+                <div style="background: #ffffff; border: 2.5px solid #0284c7; border-radius: 10px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(2,132,199,0.08);">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                      <span style="font-size: 11px; font-weight: 900; background: #0284c7; color: #ffffff; padding: 4px 10px; border-radius: 4px; letter-spacing: 0.05em;">
+                        CLASS
+                      </span>
+                      <span style="font-size: 12px; font-weight: 800; color: #0369a1; background: #e0f2fe; padding: 3px 9px; border-radius: 4px;">
+                        {{ single_class_student_count }} Students
+                      </span>
+                    </div>
+                    <h4 style="margin: 0 0 6px 0; font-size: 20px; font-weight: 900; color: #0c4a6e;">
+                      Class
+                    </h4>
+                    <p style="margin: 0 0 16px 0; font-size: 13px; color: #64748b; line-height: 1.4;">
+                      All students in {{ curriculum_dept.code }} study in a single class without division partitioning.
+                    </p>
+                  </div>
+                  <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id=single" class="btn-action-primary" style="background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);">
+                    Enter Class &rarr;
+                  </a>
+                </div>
+              {% else %}
+                <!-- CONFIGURED DIVISIONS (ONLY WHEN DIVISIONS EXIST) -->
+                {% for div in curriculum_divisions %}
+                  <div style="background: #ffffff; border: 2.5px solid #6366f1; border-radius: 10px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(99,102,241,0.08);">
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 11px; font-weight: 900; background: #4f46e5; color: #ffffff; padding: 4px 10px; border-radius: 4px; letter-spacing: 0.05em;">
+                          DIVISION
+                        </span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                          <span style="font-size: 12px; font-weight: 800; color: #4338ca; background: #e0e7ff; padding: 3px 9px; border-radius: 4px;">
+                            {{ div.student_count }} Students
+                          </span>
+                          {% if curriculum_year.is_active %}
+                            <form method="post" action="{% url 'college_001:delete_division' div.id %}" style="display: inline; margin: 0;">
+                              {% csrf_token %}
+                              <button type="submit" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 800; cursor: pointer;" title="Delete Division" onclick="return confirm('Delete {{ div.name }}? Students will be unassigned.');">
+                                ✕ Delete
+                              </button>
+                            </form>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <h4 style="margin: 0 0 6px 0; font-size: 20px; font-weight: 900; color: #1e1b4b;">
+                        {{ div.display_name|default:div.name }}
+                      </h4>
+                      <p style="margin: 0 0 16px 0; font-size: 13px; color: #64748b;">
+                        {{ curriculum_dept.name }} &middot; Batch {{ curriculum_year.name }}
+                      </p>
+                    </div>
+                    <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id={{ div.id }}" class="btn-action-primary" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
+                      Enter {{ div.display_name|default:div.name }} &rarr;
+                    </a>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- RIGHT: ADD DIVISION FORM (NO ACADEMIC CLASS DROPDOWN) -->
+          <div>
+            <div class="form-card">
+              <h4>+ {% if curriculum_divisions %}Add Division{% else %}Create Division{% endif %}</h4>
+              <p style="font-size: 12px; color: #64748b; margin-bottom: 14px;">
+                {% if curriculum_divisions %}
+                  Add another division (e.g. Division C) to {{ curriculum_dept.code }}.
+                {% else %}
+                  Currently this operates as a single <strong>Class</strong>. Enter a division name like <strong>A</strong> or <strong>B</strong> to partition into divisions.
+                {% endif %}
+              </p>
+              {% if curriculum_year.is_active %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="create_division_inline">
+                  <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                  <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                  
+                  <div>
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Division Name:</label>
+                    <input type="text" name="division_name" placeholder="e.g. A or B" required>
+                  </div>
+
+                  <button type="submit" class="btn-action-primary" style="width: 100%; padding: 10px;">
+                    + Add Division
+                  </button>
+                </form>
+              {% else %}
+                <p style="color: #991b1b; font-size: 12px; font-weight: 700;">
+                  Batch is closed. Adding divisions is disabled.
+                </p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- ============================================================== -->
+    <!-- LEVEL 3: SEMESTERS GRID FOR DIVISION / CLASS (WHEN NO SEM)     -->
+    <!-- ============================================================== -->
+    {% elif not curriculum_sem %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+          <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}" class="btn-action-secondary">
+            &larr; Back to Divisions for {{ curriculum_dept.code }}
+          </a>
+          <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">
+            Step 3 of 4 &middot; Select Semester Term
+          </span>
+        </div>
+
+        <!-- HERO SECTION: CURRENT ACTIVE SEMESTER (IF ANY) -->
+        {% if active_semester %}
+          <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 3px solid #16a34a; border-radius: 12px; padding: 22px 26px; margin-bottom: 26px; box-shadow: 0 6px 20px rgba(22,163,74,0.18); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <span style="font-size: 13px; font-weight: 900; background: #15803d; color: #ffffff; padding: 4px 12px; border-radius: 6px; box-shadow: 0 2px 6px rgba(21,128,61,0.3);">
+                  🟢 CURRENT ONGOING TERM IN SESSION
+                </span>
+                <span style="font-size: 12px; font-weight: 800; color: #166534; background: rgba(255,255,255,0.7); padding: 3px 8px; border-radius: 4px;">
+                  TERM #{{ active_semester.number }}
+                </span>
+              </div>
+              <h3 style="margin: 0 0 4px 0; font-size: 24px; font-weight: 900; color: #064e3b;">
+                {{ active_semester.name }} ({{ active_semester.program_class.name }})
+              </h3>
+              <p style="margin: 0; font-size: 13px; color: #15803d; font-weight: 600;">
+                This is the ONLY term currently active in {{ curriculum_dept.code }} &middot; {{ curriculum_division_name }}. Tap button to open workspace.
+              </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id={{ curriculum_div_id }}&semester_id={{ active_semester.id }}" style="display: inline-flex; align-items: center; gap: 8px; background: #047857; color: #ffffff; padding: 11px 22px; border-radius: 7px; font-size: 14px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 12px rgba(4,120,87,0.3); transition: all 0.15s ease;">
+                Open Semester Workspace &rarr;
+              </a>
+              {% if curriculum_year.is_active %}
+                <form method="post" action="{% url 'college_001:toggle_semester_status' active_semester.id %}" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" style="background: #dc2626; color: #ffffff; border: none; padding: 11px 18px; border-radius: 7px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(220,38,38,0.25);" onclick="return confirm('Close {{ active_semester.name }}? Data will be locked in read-only format.');">
+                    🔒 Close Term
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <div style="background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 12px; padding: 22px 26px; margin-bottom: 26px; display: flex; align-items: center; gap: 16px;">
+            <span style="font-size: 32px;">⚪</span>
+            <div>
+              <strong style="color: #1e293b; font-size: 16px;">All Semesters are Currently Closed / Locked</strong>
+              <p style="margin: 3px 0 0 0; font-size: 13px; color: #64748b;">
+                No semester is currently in session for {{ curriculum_dept.code }} &middot; {{ curriculum_division_name }}. Select any semester from the directory below and click <strong>"🟢 Open Term"</strong> to activate it.
+              </p>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- ALL SEMESTERS DIRECTORY -->
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 17px; font-weight: 800; color: #090d16;">
+            All Semesters Directory ({% if curriculum_dept.code == 'FY' %}FY: Strictly Sem 1 &amp; 2{% else %}{{ curriculum_dept.code }}: Strictly Sem 3 to 8{% endif %})
+          </h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;">
+            {% for sem in curriculum_semesters %}
+              <div style="background: {% if sem.is_open %}#f0fdf4{% else %}#ffffff{% endif %}; border: 2px solid {% if sem.is_open %}#16a34a{% else %}#cbd5e1{% endif %}; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 11px; font-weight: 800; background: {% if sem.is_open %}#bbf7d0; color: #065f46;{% else %}#f1f5f9; color: #475569;{% endif %} padding: 3px 8px; border-radius: 4px;">
+                      TERM #{{ sem.number }}
+                    </span>
+                    {% if sem.is_open %}
+                      <span style="font-size: 11px; font-weight: 900; background: #15803d; color: #ffffff; padding: 3px 10px; border-radius: 4px;">
+                        🟢 ACTIVE IN SESSION
+                      </span>
+                    {% else %}
+                      <span style="font-size: 11px; font-weight: 800; background: #e2e8f0; color: #475569; padding: 3px 10px; border-radius: 4px;">
+                        ⚪ CLOSED
+                      </span>
+                    {% endif %}
+                  </div>
+
+                  <h5 style="margin: 0 0 4px 0; font-size: 17px; font-weight: 900; color: {% if sem.is_open %}#064e3b{% else %}#0f172a{% endif %};">
+                    {{ sem.name }}
+                  </h5>
+                  <p style="margin: 0 0 16px 0; font-size: 12px; color: #64748b;">
+                    Class: {{ sem.program_class.name }}
+                  </p>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+                    <span style="font-size: 11px; font-weight: 700; color: #475569;">Toggle Status:</span>
+                    {% if curriculum_year.is_active %}
+                      <form method="post" action="{% url 'college_001:toggle_semester_status' sem.id %}" style="display: inline; margin: 0;">
+                        {% csrf_token %}
+                        {% if sem.is_open %}
+                          <button type="submit" style="background: #dc2626; color: #ffffff; border: none; padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 800; cursor: pointer;" onclick="return confirm('Close {{ sem.name }}? Data will be locked in read-only mode.');">
+                            🔒 Close Term
+                          </button>
+                        {% else %}
+                          <button type="submit" style="background: #15803d; color: #ffffff; border: none; padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 800; cursor: pointer;" onclick="return confirm('Open {{ sem.name }} as the active ongoing term? Other semesters will automatically close.');">
+                            🟢 Open Term
+                          </button>
+                        {% endif %}
+                      </form>
+                    {% else %}
+                      <span style="font-size: 11px; color: #94a3b8;">Locked</span>
+                    {% endif %}
+                  </div>
+
+                  <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id={{ curriculum_div_id }}&semester_id={{ sem.id }}" style="display: block; text-align: center; text-decoration: none; padding: 9px 14px; font-size: 12px; font-weight: 800; border-radius: 6px; background: {% if sem.is_open %}linear-gradient(135deg, #059669 0%, #10b981 100%){% else %}#334155{% endif %}; color: #ffffff;">
+                    {% if sem.is_open %}Open Semester Workspace &rarr;{% else %}View Workspace (Read-Only) &rarr;{% endif %}
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    <!-- ============================================================== -->
+    <!-- LEVEL 4: THE 4 ACTION CARDS (SEMESTER SELECTED)                -->
+    <!-- ============================================================== -->
+    {% else %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+          <a href="?year_id={{ curriculum_year.id }}&dept_id={{ curriculum_dept.id }}&division_id={{ curriculum_div_id }}" class="btn-action-secondary">
+            &larr; Back to {{ curriculum_division_name }} Semesters
+          </a>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 12px; font-weight: 800; color: #475569;">Term Status:</span>
+            {% if curriculum_sem.is_open %}
+              <span style="font-size: 12px; font-weight: 900; background: #15803d; color: #ffffff; padding: 3px 10px; border-radius: 5px;">
+                🟢 ACTIVE IN SESSION
+              </span>
+            {% else %}
+              <span style="font-size: 12px; font-weight: 900; background: #dc2626; color: #ffffff; padding: 3px 10px; border-radius: 5px;">
+                🔴 CLOSED (READ-ONLY)
+              </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="margin-bottom: 22px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #6366f1;">
+              Step 4 of 4 &middot; Active Semester Operations
+            </div>
+            <h3 style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: #0f172a;">
+              Semester Workspace &middot; {{ curriculum_sem.name }} &middot; {{ curriculum_division_name }} &middot; {{ curriculum_dept.code }}
+            </h3>
+          </div>
+          <div style="font-size: 12px; font-weight: 800; color: #64748b;">
+            Select an action card below to open its dedicated workspace:
+          </div>
+        </div>
+
+        <!-- 4 INTERACTIVE ACTION CARDS / TABS -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <!-- TAB 1 CARD -->
+          <div onclick="switchSemesterTab('tab-students')" id="card-tab-students" style="cursor: pointer; background: #ffffff; border: 2.5px solid #4f46e5; border-radius: 12px; padding: 16px; box-shadow: 0 4px 12px rgba(79,70,229,0.12); transition: all 0.2s ease; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #4f46e5;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 10px; font-weight: 900; background: #4f46e5; color: #fff; padding: 2px 7px; border-radius: 4px;">CARD 1</span>
+              <span style="font-size: 12px; font-weight: 900; color: #4338ca; background: #e0e7ff; padding: 2px 8px; border-radius: 4px;">{{ curriculum_students|length }} Enrolled</span>
+            </div>
+            <div style="font-size: 15px; font-weight: 900; color: #1e1b4b; margin-bottom: 4px;">👥 Student Roster &amp; Upload</div>
+            <div style="font-size: 12px; color: #64748b;">Manage Excel workbook, enrolled roster, and student accounts.</div>
+          </div>
+
+          <!-- TAB 2 CARD -->
+          <div onclick="switchSemesterTab('tab-subjects')" id="card-tab-subjects" style="cursor: pointer; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.2s ease; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #0284c7;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 10px; font-weight: 900; background: #0284c7; color: #fff; padding: 2px 7px; border-radius: 4px;">CARD 2</span>
+              <span style="font-size: 12px; font-weight: 900; color: #0369a1; background: #e0f2fe; padding: 2px 8px; border-radius: 4px;">{{ curriculum_subjects|length }} Subjects</span>
+            </div>
+            <div style="font-size: 15px; font-weight: 900; color: #0c4a6e; margin-bottom: 4px;">📖 Curriculum Subjects</div>
+            <div style="font-size: 12px; color: #64748b;">Create new course subjects or remove existing ones with cascade protection.</div>
+          </div>
+
+          <!-- TAB 3 CARD -->
+          <div onclick="switchSemesterTab('tab-teachers')" id="card-tab-teachers" style="cursor: pointer; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.2s ease; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #059669;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 10px; font-weight: 900; background: #059669; color: #fff; padding: 2px 7px; border-radius: 4px;">CARD 3</span>
+              <span style="font-size: 12px; font-weight: 900; color: #047857; background: #ecfdf5; padding: 2px 8px; border-radius: 4px;">Allocations</span>
+            </div>
+            <div style="font-size: 15px; font-weight: 900; color: #064e3b; margin-bottom: 4px;">👨‍🏫 Teacher Allocations</div>
+            <div style="font-size: 12px; color: #64748b;">Assign teachers across any college department to semester subjects.</div>
+          </div>
+
+          <!-- TAB 4 CARD -->
+          <div onclick="switchSemesterTab('tab-materials')" id="card-tab-materials" style="cursor: pointer; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.2s ease; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #7c3aed;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 10px; font-weight: 900; background: #7c3aed; color: #fff; padding: 2px 7px; border-radius: 4px;">CARD 4</span>
+              <span style="font-size: 12px; font-weight: 900; color: #6d28d9; background: #ede9fe; padding: 2px 8px; border-radius: 4px;">Materials &amp; Sections</span>
+            </div>
+            <div style="font-size: 15px; font-weight: 900; color: #4c1d95; margin-bottom: 4px;">📚 Subject Directory</div>
+            <div style="font-size: 12px; color: #64748b;">Direct access to Course Builder, sections, PDF uploads, and Drive links.</div>
+          </div>
+        </div>
+
+        <!-- ======================================================================= -->
+        <!-- PANE 1: ENROLLED STUDENT ROSTER & EXCEL UPLOAD -->
+        <!-- ======================================================================= -->
+        <div id="content-tab-students" style="display: block; background: #ffffff; border: 2px solid #4f46e5; border-radius: 12px; padding: 24px; box-shadow: 0 4px 18px rgba(79,70,229,0.08); margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span style="font-size: 11px; font-weight: 900; background: #4f46e5; color: #fff; padding: 3px 9px; border-radius: 4px;">MODULE 1</span>
+              <h4 style="display: inline-block; margin: 0 0 0 10px; font-size: 18px; font-weight: 900; color: #1e1b4b;">
+                👥 Enrolled Student Roster &amp; Excel Upload (Target: {{ curriculum_division_name }})
+              </h4>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              {% if curriculum_students %}
+                <form method="post" action="{% url 'college_001:bulk_delete_students' %}" style="display: inline; margin: 0;" onsubmit="return confirm('WARNING: Are you sure you want to remove all students from this division? This action cannot be undone.');">
+                  {% csrf_token %}
+                  <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                  <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                  <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                  <input type="hidden" name="division_id" value="{{ curriculum_div_id }}">
+                  <button type="submit" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: 800; cursor: pointer;">
+                    🗑️ Bulk Clear {{ curriculum_students|length }} Students
+                  </button>
+                </form>
+              {% endif %}
+              <span style="font-size: 12px; font-weight: 800; background: #e0e7ff; color: #4338ca; padding: 4px 10px; border-radius: 6px;">
+                Total: {{ curriculum_students|length }} Enrolled
+              </span>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;">
+            <!-- Left: Upload Form -->
+            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 18px;">
+              <h5 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 900; color: #1e293b;">
+                📤 Direct Excel Workbook Import
+              </h5>
+              <p style="margin: 0 0 12px 0; font-size: 12px; color: #64748b; line-height: 1.5;">
+                Passwords are automatically assigned directly from each student's row in the Excel sheet.
+              </p>
+
+              <!-- Excel Import Format Preview -->
+              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span style="font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase;">📋 Required Excel Format (.xlsx)</span>
+                  <a href="{% url 'college_001:download_student_import_template' %}" style="font-size: 11px; font-weight: 800; color: #4338ca; text-decoration: none; background: #e0e7ff; border: 1px solid #c7d2fe; padding: 3px 8px; border-radius: 4px;">
+                    ⬇ Download Format
+                  </a>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+                  <thead>
+                    <tr style="background: #f1f5f9; color: #334155;">
+                      <th style="padding: 4px 6px; border: 1px solid #e2e8f0;">Roll Number</th>
+                      <th style="padding: 4px 6px; border: 1px solid #e2e8f0;">Full Name</th>
+                      <th style="padding: 4px 6px; border: 1px solid #e2e8f0;">Phone Number</th>
+                      <th style="padding: 4px 6px; border: 1px solid #e2e8f0;">Password</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style="color: #64748b;">
+                      <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">2025CS001</td>
+                      <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Aarav Kulkarni</td>
+                      <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">9820010001</td>
+                      <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Pass@1234</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {% if curriculum_year.is_active and curriculum_sem.is_open %}
+                <form method="post" enctype="multipart/form-data">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="direct_upload_students">
+                  <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                  <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                  <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                  <input type="hidden" name="division_id" value="{% if curriculum_division %}{{ curriculum_division.id }}{% else %}single{% endif %}">
+
+                  <div style="margin-bottom: 16px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Workbook File (.xlsx):</label>
+                    <input type="file" name="student_file" accept=".xlsx" required style="width: 100%; font-size: 12px; padding: 6px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;">
+                  </div>
+
+                  <button type="submit" style="width: 100%; padding: 10px 14px; font-size: 12px; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%); color: #ffffff; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(79,70,229,0.25);">
+                    🚀 Import Students to {{ curriculum_division_name }}
+                  </button>
+                </form>
+              {% else %}
+                <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">
+                  🔒 Term or Academic Year is closed (read-only mode). Student uploads are disabled.
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Right: Interactive Student Roster Table with Individual Delete -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-size: 12px; font-weight: 800; color: #475569;">ENROLLED STUDENTS LIST</span>
+                <input type="text" id="rosterSearchInput" onkeyup="filterRosterTable()" placeholder="🔍 Search students by roll number or name..." style="width: 280px; padding: 6px 10px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+              </div>
+
+              <div style="max-height: 420px; overflow-y: auto; border: 1.5px solid #e2e8f0; border-radius: 8px;">
+                <table id="rosterTable" style="width: 100%; font-size: 12px; border-collapse: collapse;">
+                  <thead style="position: sticky; top: 0; background: #f8fafc; z-index: 2; border-bottom: 2px solid #e2e8f0;">
+                    <tr>
+                      <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Roll / Username</th>
+                      <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Student Name</th>
+                      <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Phone Number</th>
+                      <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Password</th>
+                      <th style="padding: 10px 12px; text-align: center; font-weight: 800; color: #475569;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for st in curriculum_students %}
+                      <tr style="border-top: 1px solid #f1f5f9; transition: background 0.15s ease;">
+                        <td style="padding: 9px 12px; font-weight: 800; color: #1e293b;">{{ st.account.enrollment_number|default:st.account.username }}</td>
+                        <td style="padding: 9px 12px; color: #0f172a; font-weight: 600;">{{ st.account.full_name }}</td>
+                        <td style="padding: 9px 12px; color: #64748b;">{{ st.phone|default:"-" }}</td>
+                        <td style="padding: 9px 12px;">
+                          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <code style="background: #f1f5f9; color: #0f172a; padding: 2px 6px; border-radius: 4px; font-weight: 700;">{{ st.account.visible_password|default:"(Hidden)" }}</code>
+                            <details style="display: inline-block;">
+                              <summary style="cursor: pointer; font-size: 11px; font-weight: 700; color: #4f46e5; list-style: none;">✏ Change</summary>
+                              <form method="post" action="{% url 'college_001:change_staff_password' st.account.id %}" style="display: flex; gap: 4px; margin-top: 4px;">
+                                {% csrf_token %}
+                                <input type="text" name="new_password" required minlength="4" placeholder="New password" style="width: 110px; padding: 3px 6px; font-size: 11px; border: 1px solid #cbd5e1; border-radius: 4px;">
+                                <button type="submit" style="background: #4f46e5; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">Save</button>
+                              </form>
+                            </details>
+                          </div>
+                        </td>
+                        <td style="padding: 9px 12px; text-align: center;">
+                          {% if curriculum_year.is_active and curriculum_sem.is_open %}
+                            <form method="post" action="{% url 'college_001:delete_student' st.id %}" style="display: inline; margin: 0;" onsubmit="return confirm('Remove student {{ st.account.full_name }} ({{ st.account.enrollment_number|default:st.account.username }}) from this roster?');">
+                              {% csrf_token %}
+                              <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                              <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                              <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                              <input type="hidden" name="division_id" value="{{ curriculum_div_id }}">
+                              <button type="submit" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 800; cursor: pointer;" title="Delete student">
+                                ✕ Remove
+                              </button>
+                            </form>
+                          {% else %}
+                            <span style="color: #94a3b8; font-size: 11px;">Locked</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% empty %}
+                      <tr>
+                        <td colspan="5" style="padding: 30px; text-align: center; color: #94a3b8; font-size: 13px;">
+                          No students enrolled in {{ curriculum_division_name }} yet. Upload an Excel workbook on the left to enroll students.
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================================= -->
+        <!-- PANE 2: CURRICULUM SUBJECTS -->
+        <!-- ======================================================================= -->
+        <div id="content-tab-subjects" style="display: none; background: #ffffff; border: 2px solid #0284c7; border-radius: 12px; padding: 24px; box-shadow: 0 4px 18px rgba(2,132,199,0.08); margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span style="font-size: 11px; font-weight: 900; background: #0284c7; color: #fff; padding: 3px 9px; border-radius: 4px;">MODULE 2</span>
+              <h4 style="display: inline-block; margin: 0 0 0 10px; font-size: 18px; font-weight: 900; color: #0c4a6e;">
+                📖 Curriculum Subjects Catalog ({{ curriculum_dept.code }} &middot; {{ curriculum_sem.name }})
+              </h4>
+            </div>
+            <span style="font-size: 12px; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 6px;">
+              {{ curriculum_subjects|length }} Subjects Created
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;">
+            <!-- Left: Create Subject Form -->
+            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 18px;">
+              <h5 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 900; color: #0c4a6e;">
+                + Add Academic Subject
+              </h5>
+              <p style="margin: 0 0 14px 0; font-size: 12px; color: #64748b;">
+                Subject will be allocated directly to <strong>{{ curriculum_dept.name }}</strong> for <strong>{{ curriculum_sem.name }}</strong>.
+              </p>
+
+              {% if curriculum_year.is_active and curriculum_sem.is_open %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="create_subject_inline">
+                  <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                  <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                  <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                  <input type="hidden" name="division_id" value="{{ curriculum_div_id }}">
+                  
+                  <div style="margin-bottom: 10px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Subject Code (e.g. CS-301):</label>
+                    <input type="text" name="code" placeholder="CS-301" required style="width: 100%; padding: 7px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                  </div>
+
+                  <div style="margin-bottom: 10px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Subject Title:</label>
+                    <input type="text" name="name" placeholder="Data Structures & Algorithms" required style="width: 100%; padding: 7px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                  </div>
+
+                  <div style="margin-bottom: 14px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Credits:</label>
+                    <input type="number" name="credits" value="4" min="1" max="10" style="width: 100%; padding: 7px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                  </div>
+
+                  <button type="submit" style="width: 100%; padding: 10px 14px; font-size: 12px; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%); color: #ffffff; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(2,132,199,0.25);">
+                    + Create Subject
+                  </button>
+                </form>
+              {% else %}
+                <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">
+                  🔒 Term or Batch is closed (read-only mode). Creating subjects is disabled.
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Right: Subject Cards Grid -->
+            <div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;">
+                {% for sub in curriculum_subjects %}
+                  <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                        <span style="font-size: 11px; font-weight: 900; background: #e0f2fe; color: #0284c7; padding: 2px 6px; border-radius: 4px;">{{ sub.code }}</span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                          <span style="font-size: 11px; font-weight: 800; color: #475569; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ sub.credits }} Credits</span>
+                          {% if curriculum_year.is_active and curriculum_sem.is_open %}
+                            <form method="post" action="{% url 'college_001:delete_subject' sub.id %}" style="display: inline; margin: 0;">
+                              {% csrf_token %}
+                              <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                              <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                              <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                              <input type="hidden" name="division_id" value="{{ curriculum_div_id }}">
+                              <button type="submit" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 800; cursor: pointer;" title="Delete Subject" onclick="return confirm('Delete subject {{ sub.code }} - {{ sub.name }}? All materials and teacher allocations will be removed.');">
+                                ✕ Delete
+                              </button>
+                            </form>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">{{ sub.name }}</div>
+                      <div style="font-size: 11px; color: #64748b; margin-bottom: 10px;">
+                        Allocated Teacher: 
+                        {% if sub.offering.faculty_owner_id %}
+                          {% for fac in all_faculty %}
+                            {% if fac.id == sub.offering.faculty_owner_id %}
+                              <strong style="color: #047857;">{{ fac.full_name }}</strong> ({{ fac.department.code|default:"General" }})
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          <span style="color: #dc2626; font-weight: 700;">Unassigned</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                    {% if sub.offering %}
+                      <a href="{% url 'college_001:course_builder' sub.offering.id %}" style="text-align: center; display: block; padding: 6px; font-size: 11px; font-weight: 800; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; color: #0284c7; text-decoration: none;">
+                        &rarr; Open Course Builder
+                      </a>
+                    {% endif %}
+                  </div>
+                {% empty %}
+                  <div style="grid-column: 1 / -1; padding: 40px; text-align: center; color: #94a3b8; font-size: 13px; background: #f8fafc; border-radius: 8px;">
+                    No subjects created in this semester yet. Use the form on the left to add subjects.
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================================= -->
+        <!-- PANE 3: TEACHER ALLOCATIONS -->
+        <!-- ======================================================================= -->
+        <div id="content-tab-teachers" style="display: none; background: #ffffff; border: 2px solid #059669; border-radius: 12px; padding: 24px; box-shadow: 0 4px 18px rgba(5,150,105,0.08); margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span style="font-size: 11px; font-weight: 900; background: #059669; color: #fff; padding: 3px 9px; border-radius: 4px;">MODULE 3</span>
+              <h4 style="display: inline-block; margin: 0 0 0 10px; font-size: 18px; font-weight: 900; color: #064e3b;">
+                👨‍🏫 Faculty Subject Allocations (Cross-Department Enabled)
+              </h4>
+            </div>
+            <span style="font-size: 12px; font-weight: 800; background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 6px;">
+              {{ all_faculty|length }} Total Faculty Members
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start;">
+            <!-- Left: Assign Teacher Form -->
+            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 18px;">
+              <h5 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 900; color: #064e3b;">
+                Allocate Teacher to Subject
+              </h5>
+              <p style="margin: 0 0 14px 0; font-size: 12px; color: #64748b;">
+                Select any faculty teacher to manage course content and track students for {{ curriculum_sem.name }}.
+              </p>
+
+              {% if curriculum_year.is_active and curriculum_sem.is_open %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="assign_teacher_inline">
+                  <input type="hidden" name="academic_year_id" value="{{ curriculum_year.id }}">
+                  <input type="hidden" name="department_id" value="{{ curriculum_dept.id }}">
+                  <input type="hidden" name="semester_id" value="{{ curriculum_sem.id }}">
+                  <input type="hidden" name="division_id" value="{{ curriculum_div_id }}">
+                  
+                  <div style="margin-bottom: 12px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">1. Select Curriculum Subject:</label>
+                    <select name="subject_id" required style="width: 100%; padding: 8px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                      {% for sub in curriculum_subjects %}
+                        <option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>
+                      {% empty %}
+                        <option value="">No subjects created yet</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  
+                  <div style="margin-bottom: 16px;">
+                    <label style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">2. Select Faculty Teacher:</label>
+                    <select name="faculty_id" required style="width: 100%; padding: 8px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                      {% for fac in all_faculty %}
+                        <option value="{{ fac.id }}">{{ fac.full_name }} ({{ fac.department.code|default:"General" }}) - {{ fac.email }}</option>
+                      {% empty %}
+                        <option value="">No faculty provisioned</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <button type="submit" style="width: 100%; padding: 10px 14px; font-size: 12px; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #047857 0%, #10b981 100%); color: #ffffff; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(4,120,87,0.25);">
+                    ✓ Confirm Teacher Allocation
+                  </button>
+                </form>
+              {% else %}
+                <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">
+                  🔒 Term or Batch is closed (read-only mode). Teacher assignment is disabled.
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Right: Allocation Overview Table -->
+            <div style="border: 1.5px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+              <table style="width: 100%; font-size: 12px; border-collapse: collapse;">
+                <thead style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                  <tr>
+                    <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Subject</th>
+                    <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Assigned Faculty Teacher</th>
+                    <th style="padding: 10px 12px; text-align: left; font-weight: 800; color: #475569;">Department</th>
+                    <th style="padding: 10px 12px; text-align: center; font-weight: 800; color: #475569;">Course Link</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for sub in curriculum_subjects %}
+                    <tr style="border-top: 1px solid #f1f5f9;">
+                      <td style="padding: 10px 12px; font-weight: 700; color: #0f172a;">
+                        <span style="color: #0284c7;">{{ sub.code }}</span> &middot; {{ sub.name }}
+                      </td>
+                      <td style="padding: 10px 12px;">
+                        {% if sub.offering.faculty_owner_id %}
+                          {% for fac in all_faculty %}
+                            {% if fac.id == sub.offering.faculty_owner_id %}
+                              <span style="font-weight: 800; color: #047857;">{{ fac.full_name }}</span>
+                              <div style="font-size: 11px; color: #64748b;">{{ fac.email }}</div>
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          <span style="color: #dc2626; font-weight: 700; background: #fee2e2; padding: 2px 6px; border-radius: 4px; font-size: 11px;">Unassigned</span>
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px 12px; color: #475569;">
+                        {% if sub.offering.faculty_owner_id %}
+                          {% for fac in all_faculty %}
+                            {% if fac.id == sub.offering.faculty_owner_id %}
+                              {{ fac.department.name|default:"College-wide" }}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px 12px; text-align: center;">
+                        {% if sub.offering %}
+                          <a href="{% url 'college_001:course_builder' sub.offering.id %}" style="font-size: 11px; font-weight: 800; color: #059669; text-decoration: none;">
+                            View Course &rarr;
+                          </a>
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="4" style="padding: 30px; text-align: center; color: #94a3b8;">No subjects created yet.</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================================= -->
+        <!-- PANE 4: COURSE MATERIALS & SECTIONS DIRECTORY -->
+        <!-- ======================================================================= -->
+        <div id="content-tab-materials" style="display: none; background: #ffffff; border: 2px solid #7c3aed; border-radius: 12px; padding: 24px; box-shadow: 0 4px 18px rgba(124,58,237,0.08); margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span style="font-size: 11px; font-weight: 900; background: #7c3aed; color: #fff; padding: 3px 9px; border-radius: 4px;">MODULE 4</span>
+              <h4 style="display: inline-block; margin: 0 0 0 10px; font-size: 18px; font-weight: 900; color: #4c1d95;">
+                📚 Course Materials, PDF Notes &amp; Drive Links Directory
+              </h4>
+            </div>
+            <span style="font-size: 12px; font-weight: 800; background: #ede9fe; color: #6d28d9; padding: 4px 10px; border-radius: 6px;">
+              Admin &middot; Direct Course Content Access
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;">
+            {% for sub in curriculum_subjects %}
+              <div style="background: #fcfaff; border: 1.5px solid #ddd6fe; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 11px; font-weight: 900; background: #ede9fe; color: #7c3aed; padding: 2px 7px; border-radius: 4px;">{{ sub.code }}</span>
+                    <span style="font-size: 11px; font-weight: 700; color: #64748b;">{{ sub.credits }} Credits</span>
+                  </div>
+                  <h5 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 900; color: #1e1b4b;">{{ sub.name }}</h5>
+                  <p style="margin: 0 0 12px 0; font-size: 12px; color: #475569;">
+                    Faculty Teacher: 
+                    {% if sub.offering.faculty_owner_id %}
+                      {% for fac in all_faculty %}
+                        {% if fac.id == sub.offering.faculty_owner_id %}
+                          <strong style="color: #047857;">{{ fac.full_name }}</strong> ({{ fac.department.code|default:"College-wide" }})
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      <span style="color: #dc2626; font-weight: 700;">Unassigned</span>
+                    {% endif %}
+                  </p>
+                </div>
+                <div>
+                  {% if sub.offering %}
+                    <a href="{% url 'college_001:course_builder' sub.offering.id %}" style="display: block; text-align: center; padding: 8px 12px; font-size: 12px; font-weight: 800; background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%); color: #ffffff; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 6px rgba(124,58,237,0.2);">
+                      &rarr; Manage Materials &amp; Sections in Course Builder
+                    </a>
+                  {% else %}
+                    <div style="font-size: 11px; color: #94a3b8; text-align: center; padding: 6px;">Course offering initializing...</div>
+                  {% endif %}
+                </div>
+              </div>
+            {% empty %}
+              <div style="grid-column: 1 / -1; padding: 40px; text-align: center; color: #94a3b8; font-size: 13px; background: #f8fafc; border-radius: 8px;">
+                No subjects created in this semester yet.
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <script>
+          function switchSemesterTab(tabId) {
+            // Hide all tab panes
+            const panes = ['content-tab-students', 'content-tab-subjects', 'content-tab-teachers', 'content-tab-materials'];
+            panes.forEach(function(id) {
+              const el = document.getElementById(id);
+              if (el) el.style.display = 'none';
+            });
+
+            // Reset card tab borders
+            const cards = ['card-tab-students', 'card-tab-subjects', 'card-tab-teachers', 'card-tab-materials'];
+            const colors = {
+              'card-tab-students': '#4f46e5',
+              'card-tab-subjects': '#0284c7',
+              'card-tab-teachers': '#059669',
+              'card-tab-materials': '#7c3aed'
+            };
+            cards.forEach(function(cid) {
+              const cardEl = document.getElementById(cid);
+              if (cardEl) {
+                cardEl.style.border = '1.5px solid #cbd5e1';
+                cardEl.style.boxShadow = '0 2px 6px rgba(0,0,0,0.03)';
+              }
+            });
+
+            // Activate target pane and card
+            const activePane = document.getElementById('content-' + tabId);
+            if (activePane) activePane.style.display = 'block';
+
+            const activeCard = document.getElementById('card-' + tabId);
+            if (activeCard) {
+              const activeColor = colors['card-' + tabId] || '#4f46e5';
+              activeCard.style.border = '2.5px solid ' + activeColor;
+              activeCard.style.boxShadow = '0 4px 14px ' + activeColor + '22';
+            }
+
+            // Remember in sessionStorage
+            try { sessionStorage.setItem('active_sem_tab', tabId); } catch(e) {}
+          }
+
+          function filterRosterTable() {
+            const input = document.getElementById('rosterSearchInput');
+            const filter = input ? input.value.toUpperCase() : '';
+            const table = document.getElementById('rosterTable');
+            if (!table) return;
+            const tr = table.getElementsByTagName('tr');
+            for (let i = 1; i < tr.length; i++) {
+              let td0 = tr[i].getElementsByTagName('td')[0];
+              let td1 = tr[i].getElementsByTagName('td')[1];
+              if (td0 || td1) {
+                let txt0 = td0 ? (td0.textContent || td0.innerText) : '';
+                let txt1 = td1 ? (td1.textContent || td1.innerText) : '';
+                if (txt0.toUpperCase().indexOf(filter) > -1 || txt1.toUpperCase().indexOf(filter) > -1) {
+                  tr[i].style.display = '';
+                } else {
+                  tr[i].style.display = 'none';
+                }
+              }
+            }
+          }
+
+          // Restore active tab on load
+          document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam && document.getElementById('content-tab-' + tabParam)) {
+              switchSemesterTab('tab-' + tabParam);
+            } else {
+              try {
+                const saved = sessionStorage.getItem('active_sem_tab');
+                if (saved && document.getElementById('content-' + saved)) {
+                  switchSemesterTab(saved);
+                }
+              } catch(e) {}
+            }
+          });
+        </script>
+      </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

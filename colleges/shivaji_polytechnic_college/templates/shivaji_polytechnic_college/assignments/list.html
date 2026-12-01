@@ -1,0 +1,8 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<h1>Assignments</h1>
+{% if role == 'faculty' %}<a class="button" href="{% url 'college_001:assignment_create' %}">Create assignment</a>{% endif %}
+{% for a in assignments %}<article class="card"><h2><a href="{% url 'college_001:assignment_detail' a.pk %}">{{ a.title }}</a></h2><p>{{ a.offering.title }} ? {{ a.get_status_display }} ? Deadline {{ a.deadline }}</p></article>{% empty %}<p>No assignments available.</p>{% endfor %}
+{% if dashboard %}<h2>Evaluation dashboard</h2>{% for d in dashboard %}<p><a href="{% url 'college_001:assignment_detail' d.assignment.pk %}">{{ d.assignment.title }}</a>: {{ d.report.pending_submission }} pending submissions ? {{ d.report.pending_evaluation }} pending evaluation ? {{ d.report.published }} published</p>{% endfor %}{% endif %}
+{% if notifications %}<h2>Notifications</h2>{% for n in notifications %}<p>{{ n.created_at }} ? {{ n.message }}</p>{% endfor %}{% endif %}
+{% endblock %}

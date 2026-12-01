@@ -1,0 +1,62 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}{% if editing %}Edit College Admin{% else %}Add College Admin{% endif %} | Rise LMS Central{% endblock %}
+{% block body %}
+<div class="shell">
+  {% with active_page="dashboard" %}{% include "home/super_admin/_sidebar.html" %}{% endwith %}
+  <main class="main">
+    <div class="page">
+      <header class="page-header">
+        <div class="page-header-copy">
+          <p class="eyebrow">Assign College Admin - {{ college.college_id }}</p>
+          <h1>{% if editing %}Edit College Admin{% else %}Add College Admin{% endif %}</h1>
+          <p class="page-description">{% if editing %}Update account details and access for{% else %}Create an administrator account for{% endif %} <strong>{{ college.name }}</strong>.</p>
+        </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Back to dashboard</a>
+        </div>
+      </header>
+
+      {% include "home/super_admin/_messages.html" %}
+
+      <section class="panel form-card">
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="admin-name">Full name</label>
+              <input id="admin-name" type="text" name="admin_name" required maxlength="200" value="{{ admin_name }}" placeholder="e.g. Asha Patil">
+            </div>
+            <div class="field field-full">
+              <label for="admin-email">Email address (used as username)</label>
+              <input id="admin-email" type="email" name="admin_email" required maxlength="150" value="{{ admin_email }}" placeholder="admin@college.edu">
+              <p class="field-help">The College Admin uses this email address to sign in.</p>
+            </div>
+            <div class="field">
+              <label for="admin-password">{% if editing %}New password{% else %}Password{% endif %}</label>
+              <input id="admin-password" type="password" name="password" {% if not editing %}required{% endif %} autocomplete="new-password">
+              {% if editing %}<p class="field-help">Leave blank to keep the current password.</p>{% endif %}
+            </div>
+            <div class="field">
+              <label for="confirm-password">Confirm password</label>
+              <input id="confirm-password" type="password" name="confirm_password" {% if not editing %}required{% endif %} autocomplete="new-password">
+            </div>
+            <div class="field field-full">
+              <div class="checkbox-field">
+                <input id="admin-active" type="checkbox" name="is_active" {% if admin_is_active %}checked{% endif %}>
+                <label for="admin-active">Account is active and may sign in</label>
+              </div>
+            </div>
+            <div class="form-note">
+              {% if editing %}Enter and confirm a new password only when you want to reset it. Password fields are never prefilled.{% else %}Choose a strong password. Password fields are cleared if the form has validation errors.{% endif %}
+            </div>
+            <div class="form-actions">
+              <button class="button" type="submit">{% if editing %}Save changes{% else %}Save College Admin{% endif %}</button>
+              <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Cancel</a>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

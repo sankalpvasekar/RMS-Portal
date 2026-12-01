@@ -1,0 +1,46 @@
+{% extends "home/super_admin/base.html" %}
+{% block title %}Edit College | Rise LMS Central{% endblock %}
+{% block body %}
+<div class="shell">
+  {% with active_page="dashboard" %}{% include "home/super_admin/_sidebar.html" %}{% endwith %}
+  <main class="main">
+    <div class="page">
+      <header class="page-header">
+        <div class="page-header-copy">
+          <p class="eyebrow">College settings - {{ college.college_id }}</p>
+          <h1>Edit college</h1>
+          <p class="page-description">Update the public name and visibility of {{ college.name }}.</p>
+        </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Back to dashboard</a>
+        </div>
+      </header>
+
+      {% include "home/super_admin/_messages.html" %}
+
+      <section class="panel form-card">
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="college-name">College name</label>
+              <input id="college-name" type="text" name="name" required maxlength="200" value="{{ college_name }}">
+            </div>
+            <div class="field field-full">
+              <div class="checkbox-field">
+                <input id="college-active" type="checkbox" name="is_active" {% if college_is_active %}checked{% endif %}>
+                <label for="college-active">Active - show this college on the public homepage</label>
+              </div>
+            </div>
+            <div class="form-note">Changing the name also changes the portal URL and college database folder. The previous portal URL will no longer be used.</div>
+            <div class="form-actions">
+              <button class="button" type="submit">Save changes</button>
+              <a class="button button-secondary" href="{% url 'super_admin_dashboard' %}">Cancel</a>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

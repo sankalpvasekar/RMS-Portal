@@ -1,0 +1,37 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Faculty assessment setup</p>
+<h1>{% if quiz %}Manage quiz{% else %}Create quiz{% endif %}</h1>
+{% if quiz %}
+  <div class="inline-actions">
+    <a class="secondary-button" href="{% url 'college_001:quiz_grading' quiz.id %}">Manual grading</a>
+    <a class="secondary-button" href="{% url 'college_001:quiz_publish' quiz.id %}">Publish results</a>
+    <a class="secondary-button" href="{% url 'college_001:quiz_retake' quiz.id %}">Grant special retake</a>
+    <a class="secondary-button" href="{% url 'college_001:quiz_extension' quiz.id %}">Extend deadline</a>
+  </div>
+{% endif %}
+<section class="form-shell">
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_quiz">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p class="quiz-form-field">
+        {{ field.label_tag }}{{ field }}
+        {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+        {{ field.errors }}
+      </p>
+    {% endfor %}
+    <button class="primary-button" type="submit">Save quiz</button>
+  </form>
+</section>
+{% if quiz %}
+<section class="form-shell quiz-secondary-panel">
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="archive">
+    <p>Archive removes the quiz from student availability without deleting its attempts or results.</p>
+    <button class="secondary-button" type="submit">Archive quiz</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

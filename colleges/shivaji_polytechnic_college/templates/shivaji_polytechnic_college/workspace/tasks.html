@@ -1,0 +1,74 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <a href="{% url 'college_001:student_workspace' %}" class="btn-link">&larr; Back to Workspace</a>
+      <h1>To-Do & Task Management</h1>
+      <p class="subtitle">Organize study activities and assignment tasks</p>
+    </div>
+  </div>
+
+  <div class="two-column-grid">
+    <div class="column">
+      <div class="card">
+        <h2>Add Task</h2>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="primary-button">Create Task</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="card">
+        <h2>Pending Tasks</h2>
+        {% if pending_tasks %}
+          <ul class="item-list">
+            {% for t in pending_tasks %}
+              <li class="item-row">
+                <div>
+                  <span class="priority-badge priority-{{ t.priority }}">{{ t.get_priority_display }}</span>
+                  <strong>{{ t.title }}</strong>
+                  {% if t.offering %}<div class="text-muted"><small>Course: {{ t.offering.title }}</small></div>{% endif %}
+                  {% if t.due_date %}<div class="text-muted"><small>Due: {{ t.due_date }}</small></div>{% endif %}
+                  {% if t.description %}<p>{{ t.description }}</p>{% endif %}
+                </div>
+                <form method="post" action="{% url 'college_001:toggle_task_complete' t.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-state">No pending tasks! Great job.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Completed Tasks</h2>
+        {% if completed_tasks %}
+          <ul class="item-list">
+            {% for t in completed_tasks %}
+              <li class="item-row item-completed">
+                <div>
+                  <strong>{{ t.title }}</strong>
+                  <div class="text-muted"><small>Completed {{ t.completed_at|date:"M d, H:i" }}</small></div>
+                </div>
+                <form method="post" action="{% url 'college_001:toggle_task_complete' t.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-sm">&#x21A9; Reopen</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-state">No completed tasks yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

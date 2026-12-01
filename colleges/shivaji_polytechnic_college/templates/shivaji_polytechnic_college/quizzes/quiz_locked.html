@@ -1,0 +1,12 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">Attempt history preserved</p><h1>{{ quiz.title }}</h1>
+<section class="form-shell">
+  <p>This quiz already has student attempts, so its question set and scoring configuration are locked.</p>
+  <p>To archive it, hide it from new student attempts while preserving its historical data.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="secondary-button" type="submit">Archive quiz</button></form>
+  <div class="inline-actions"><a class="secondary-button" href="{% url 'college_001:quiz_grading' quiz.id %}">Manual grading</a>
+    <a class="secondary-button" href="{% url 'college_001:quiz_publish' quiz.id %}">Publish results</a>
+    <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">Analytics</a></div>
+</section>
+{% endblock %}

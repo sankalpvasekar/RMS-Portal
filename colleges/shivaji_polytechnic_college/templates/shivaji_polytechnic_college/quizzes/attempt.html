@@ -1,0 +1,51 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% load static %}
+{% block content %}
+<header class="quiz-attempt-header">
+  <div><p class="eyebrow">{{ quiz.course_offering.title }} · Attempt {{ attempt.attempt_number }}</p><h1>{{ quiz.title }}</h1></div>
+  <div class="quiz-clock" id="quiz-clock" data-seconds="{{ remaining_seconds }}" role="timer" aria-live="polite"></div>
+</header>
+<div class="quiz-workspace">
+  <nav class="question-nav" aria-label="Question navigator">
+    {% for question in questions %}<button type="button" class="question-nav-button" data-question-target="{{ question.item.sequence }}">{{ forloop.counter }}</button>{% endfor %}
+  </nav>
+  <div class="quiz-question-panel">
+    {% for question in questions %}
+    <section class="quiz-question" data-question="{{ question.item.sequence }}" {% if not forloop.first %}hidden{% endif %}>
+      <p class="eyebrow">Question {{ forloop.counter }} · {{ question.item.points }} points</p>
+      <h2>{{ question.prompt|linebreaksbr }}</h2>
+      <form class="answer-form" method="post" action="{% url 'college_001:quiz_save_answer' attempt.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="sequence" value="{{ question.item.sequence }}">
+        {% if question.kind == 'multiple' %}<input type="hidden" name="kind" value="multiple">{% endif %}
+        {% if question.kind == 'single' or question.kind == 'true_false' %}
+          {% for option in question.options %}
+            <label class="quiz-option"><input type="radio" name="answer" value="{{ option.index }}" {% if question.item.answer.answer == option.index %}checked{% endif %}>{{ option.text }}</label>
+          {% endfor %}
+        {% elif question.kind == 'multiple' %}
+          {% for option in question.options %}
+            <label class="quiz-option"><input type="checkbox" name="answer" value="{{ option.index }}" {% if option.index in question.item.answer.answer %}checked{% endif %}>{{ option.text }}</label>
+          {% endfor %}
+        {% elif question.kind == 'fill_blank' %}
+          <label for="answer-{{ question.item.id }}">Your answer</label><input id="answer-{{ question.item.id }}" type="text" name="answer" value="{{ question.item.answer.answer|default:'' }}" maxlength="5000">
+        {% else %}
+          <label for="answer-{{ question.item.id }}">Your answer</label><textarea id="answer-{{ question.item.id }}" name="answer" rows="6" maxlength="5000">{{ question.item.answer.answer|default:'' }}</textarea>
+        {% endif %}
+        <span class="answer-save-status" aria-live="polite"></span>
+      </form>
+      <div class="quiz-nav-actions">
+        {% if not forloop.first %}<button type="button" class="secondary-button" data-question-prev>Previous</button>{% endif %}
+        {% if not forloop.last %}<button type="button" class="primary-button" data-question-next>Next</button>{% endif %}
+      </div>
+    </section>
+    {% endfor %}
+    <form method="post" action="{% url 'college_001:quiz_submit_attempt' attempt.id %}" id="submit-quiz">
+      {% csrf_token %}<input type="hidden" name="submission_key" value="{{ attempt.submission_key }}">
+      <button class="primary-button" type="submit" onclick="return confirm('Submit your quiz now? You cannot edit it afterward.')">Submit quiz</button>
+    </form>
+    <p class="help" id="connection-status" role="status">Answers save automatically when your connection is available.</p>
+  </div>
+</div>
+<script>window.quizAttemptConfig = { monitoring: "{{ quiz.monitoring }}", navigation: "{{ quiz.navigation }}", remainingSeconds: {{ remaining_seconds }} };</script>
+<script src="{% static 'shivaji_polytechnic_college/js/quiz-attempt.js' %}" defer></script>
+{% endblock %}

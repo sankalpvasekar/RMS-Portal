@@ -1,0 +1,25 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<p class="eyebrow">College administration</p>
+<h1>Account management</h1>
+<section class="form-shell">
+  <h2>Create account</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="primary-button" type="submit">Create account</button>
+  </form>
+</section>
+<section class="account-list">
+  {% for item in accounts %}
+  <article>
+    <div><strong>{{ item.full_name }}</strong><span>{{ item.get_role_display }}{% if item.department %} · {{ item.department.name }}{% endif %}</span></div>
+    <span class="status {% if item.is_active %}published{% endif %}">{% if item.is_active %}Active{% else %}Inactive{% endif %}</span>
+    <form method="post" action="{% url 'college_001:toggle_account' item.id %}">
+      {% csrf_token %}
+      <button class="secondary-button" type="submit">{% if item.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+    </form>
+  </article>
+  {% empty %}<p>No accounts yet.</p>{% endfor %}
+</section>
+{% endblock %}

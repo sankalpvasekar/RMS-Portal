@@ -1,0 +1,24 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.env
+*.local
+
+# Sensitive Credentials
+*.local.txt
+
+# Databases & Backups
+*.sqlite3
+*.sqlite3.bak
+backups/
+
+# Static Collection & Media
+staticfiles/
+media/
+
+# Test & Coverage Outputs
+.pytest_cache/
+.coverage
+htmlcov/
+verification/screenshots/

@@ -1,0 +1,214 @@
+{% extends 'shivaji_polytechnic_college/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <span class="badge">Student Workspace</span>
+      <h1>Hello, {{ student.account.full_name }}</h1>
+      <p class="subtitle">{{ student.program_class.name }} &bull; Division {{ student.division.name }} &bull; {{ student.department.name }}</p>
+    </div>
+    <div class="streak-card {% if streak_data.active_today %}streak-active{% endif %}">
+      <div class="streak-fire">&#x1F525;</div>
+      <div>
+        <div class="streak-count">{{ streak_data.current_streak }} Day{% if streak_data.current_streak != 1 %}s{% endif %}</div>
+        <div class="streak-label">Study Streak (Best: {{ streak_data.max_streak }})</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace-grid">
+    <!-- Quick Nav / Stats -->
+    <div class="card stat-row">
+      <div class="stat-box">
+        <span class="stat-number">{{ active_goals_count }}</span>
+        <span class="stat-text">Today's Goals ({{ completed_goals_count }} done)</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-number">{{ tasks.count }}</span>
+        <span class="stat-text">Pending Tasks ({{ urgent_tasks_count }} urgent)</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-number">{{ deadlines|length }}</span>
+        <span class="stat-text">Upcoming Deadlines</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-number">{{ enrollments.count }}</span>
+        <span class="stat-text">Enrolled Courses</span>
+      </div>
+    </div>
+
+    <!-- Main Workspace Columns -->
+    <div class="two-column-grid">
+      <!-- Left Column: Tasks, Goals, Deadlines -->
+      <div class="column">
+        <!-- Daily Goals -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Today's Goals</h2>
+            <a href="{% url 'college_001:study_planner' %}" class="btn-link">Manage Planner &rarr;</a>
+          </div>
+          {% if today_goals %}
+            <ul class="item-list">
+              {% for goal in today_goals %}
+                <li class="item-row {% if goal.is_completed %}item-completed{% endif %}">
+                  <span>{{ goal.title }}</span>
+                  {% if not goal.is_completed %}
+                    <form method="post" action="{% url 'college_001:toggle_goal_complete' goal.pk %}" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                    </form>
+                  {% else %}
+                    <span class="tag-done">&#x2714; Done</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">No goals set for today. <a href="{% url 'college_001:study_planner' %}">Add a goal</a> to build focus.</p>
+          {% endif %}
+        </div>
+
+        <!-- Priority Tasks -->
+        <div class="card">
+          <div class="card-header">
+            <h2>My Tasks</h2>
+            <a href="{% url 'college_001:student_tasks' %}" class="btn-link">View All Tasks &rarr;</a>
+          </div>
+          {% if tasks %}
+            <ul class="item-list">
+              {% for task in tasks %}
+                <li class="item-row">
+                  <div>
+                    <span class="priority-badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    <strong>{{ task.title }}</strong>
+                    {% if task.due_date %}<small class="text-muted">Due {{ task.due_date }}</small>{% endif %}
+                  </div>
+                  <form method="post" action="{% url 'college_001:toggle_task_complete' task.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-sm">&#x2714;</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">All tasks completed! <a href="{% url 'college_001:student_tasks' %}">Add a new task</a>.</p>
+          {% endif %}
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Upcoming Deadlines</h2>
+            <a href="{% url 'college_001:student_calendar' %}" class="btn-link">Open Calendar &rarr;</a>
+          </div>
+          {% if deadlines %}
+            <ul class="item-list">
+              {% for d in deadlines %}
+                <li class="item-row">
+                  <div>
+                    <span class="badge">{{ d.type|upper }}</span>
+                    <a href="{% url d.url_name d.pk %}"><strong>{{ d.title }}</strong></a>
+                    <div class="text-muted"><small>{{ d.course }} &bull; Due: {{ d.deadline|date:"M d, H:i" }}</small></div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">No upcoming deadlines in the next 14 days.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column: Continue Learning, Live Classes, Notes -->
+      <div class="column">
+        <!-- Continue Learning -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Continue Learning</h2>
+            <a href="{% url 'college_001:student_courses' %}" class="btn-link">All Courses &rarr;</a>
+          </div>
+          {% if enrollments %}
+            <div class="course-list-grid">
+              {% for enrollment in enrollments %}
+                <div class="course-mini-card">
+                  <h3>{{ enrollment.offering.title }}</h3>
+                  <p class="text-muted"><small>{{ enrollment.offering.code }}</small></p>
+                  <a href="{% url 'college_001:student_course' enrollment.offering.pk %}" class="btn-sm btn-primary">Open Course</a>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="empty-state">You are not currently enrolled in active courses.</p>
+          {% endif %}
+        </div>
+
+        <!-- Upcoming Live Classes -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Upcoming Live Classes</h2>
+            <a href="{% url 'college_001:live_classes' %}" class="btn-link">Live Schedule &rarr;</a>
+          </div>
+          {% if live_classes %}
+            <ul class="item-list">
+              {% for lc in live_classes %}
+                <li class="item-row">
+                  <div>
+                    <strong>{{ lc.title }}</strong>
+                    <div class="text-muted"><small>{{ lc.offering.title }} &bull; {{ lc.scheduled_at|date:"M d, H:i" }}</small></div>
+                  </div>
+                  <a href="{% url 'college_001:live_class_join' lc.pk %}" class="btn-sm btn-primary">Join</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">No live classes scheduled currently.</p>
+          {% endif %}
+        </div>
+
+        <!-- Quick Notes -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Study Notes</h2>
+            <a href="{% url 'college_001:student_notes' %}" class="btn-link">All Notes &rarr;</a>
+          </div>
+          {% if recent_notes %}
+            <ul class="item-list">
+              {% for note in recent_notes %}
+                <li class="item-row">
+                  <div>
+                    <strong>{{ note.title }}</strong>
+                    <small class="text-muted d-block">{{ note.offering.title }}</small>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">No notes yet. <a href="{% url 'college_001:student_notes' %}">Create a study note</a>.</p>
+          {% endif %}
+        </div>
+
+        <!-- Recent Activity Timeline -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Learning Activity</h2>
+          </div>
+          {% if recent_activity %}
+            <ul class="activity-timeline">
+              {% for act in recent_activity %}
+                <li>
+                  <div class="activity-time">{{ act.created_at|date:"M d, H:i" }}</div>
+                  <div class="activity-desc">{{ act.description }}</div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">Your verified learning activities will appear here.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
