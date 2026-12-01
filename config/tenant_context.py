@@ -1,8 +1,16 @@
+from __future__ import annotations
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from functools import wraps
 from pathlib import Path
-from typing import Callable, ParamSpec, TypeVar
+from typing import Callable, TypeVar
+try:
+    from typing import ParamSpec
+except ImportError:
+    try:
+        from typing_extensions import ParamSpec
+    except ImportError:
+        ParamSpec = lambda *args, **kwargs: None
 
 from django.conf import settings
 from django.db import connections, transaction

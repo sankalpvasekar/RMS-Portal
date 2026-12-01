@@ -9,7 +9,7 @@ class AttendancePolicy(models.Model):
     revision = models.PositiveIntegerField(default=1)
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=models.Q(threshold__gte=0, threshold__lte=100), name='attendance_threshold_range')]
+        constraints = [models.CheckConstraint(check=models.Q(threshold__gte=0, threshold__lte=100), name='attendance_threshold_range')]
 
 
 class AttendancePolicyAudit(ImmutableCollegeRecord):
@@ -36,7 +36,7 @@ class AttendanceSession(models.Model):
     class Meta:
         ordering = ('-date', '-start_time', '-pk')
         constraints = [
-            models.CheckConstraint(condition=models.Q(end_time__gt=models.F('start_time')), name='attendance_session_time_range'),
+            models.CheckConstraint(check=models.Q(end_time__gt=models.F('start_time')), name='attendance_session_time_range'),
             models.UniqueConstraint(fields=['offering','date','start_time'], condition=models.Q(division__isnull=True), name='unique_class_attendance_session'),
             models.UniqueConstraint(fields=['offering','division','date','start_time'], condition=models.Q(division__isnull=False), name='unique_division_attendance_session'),
         ]
@@ -50,7 +50,7 @@ class AttendanceRecord(models.Model):
 
     class Meta:
         unique_together = ('session', 'student')
-        constraints = [models.CheckConstraint(condition=models.Q(status__in=['','present','absent','late','excused']), name='attendance_status_allowed')]
+        constraints = [models.CheckConstraint(check=models.Q(status__in=['','present','absent','late','excused']), name='attendance_status_allowed')]
 
 
 class AttendanceAudit(ImmutableCollegeRecord):

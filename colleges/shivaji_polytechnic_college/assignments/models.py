@@ -128,7 +128,7 @@ class AssignmentSubmission(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=(models.Q(student__isnull=False,group__isnull=True)|models.Q(student__isnull=True,group__isnull=False)), name='assignment_submission_owner'),
+            models.CheckConstraint(check=(models.Q(student__isnull=False,group__isnull=True)|models.Q(student__isnull=True,group__isnull=False)), name='assignment_submission_owner'),
             models.UniqueConstraint(fields=['assignment','student'],condition=models.Q(student__isnull=False),name='assignment_student_submission'),
             models.UniqueConstraint(fields=['assignment','group'],condition=models.Q(group__isnull=False),name='assignment_group_submission'),
         ]

@@ -20,7 +20,7 @@ class LiveClass(models.Model):
 
     class Meta:
         ordering = ('starts_at', 'pk')
-        constraints = [models.CheckConstraint(condition=models.Q(ends_at__gt=models.F('starts_at')), name='live_class_time_range')]
+        constraints = [models.CheckConstraint(check=models.Q(ends_at__gt=models.F('starts_at')), name='live_class_time_range')]
 
 
 class LiveClassAudit(ImmutableCollegeRecord):
