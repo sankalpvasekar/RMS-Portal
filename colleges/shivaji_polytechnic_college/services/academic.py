@@ -467,7 +467,7 @@ def ensure_subject_offerings(
     has_pr = getattr(subject, 'has_practical', False)
 
     if has_th:
-        th_code = subject.code if not has_pr else f"{subject.code}-TH"
+        th_code = subject.code
         th_title = subject.name if not has_pr else f"{subject.name} (Theory)"
         off_th = _get_or_create_single_offering(
             college, subject, semester, academic_year,

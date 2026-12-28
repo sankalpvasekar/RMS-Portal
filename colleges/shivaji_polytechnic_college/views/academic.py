@@ -230,8 +230,10 @@ def _load_semester_workspace_data(
     for subj in curriculum_subjects:
         sub_offs = offerings_by_subject.get(subj.id, [])
         subj.offerings = sub_offs
-        subj.offering_th = next((o for o in sub_offs if '-PR' not in o.code), sub_offs[0] if sub_offs else None)
-        subj.offering_pr = next((o for o in sub_offs if '-PR' in o.code), None)
+        th_code = subj.code
+        pr_code = f"{subj.code}-PR"
+        subj.offering_th = next((o for o in sub_offs if o.code == th_code), sub_offs[0] if sub_offs else None)
+        subj.offering_pr = next((o for o in sub_offs if o.code == pr_code), None)
     return curriculum_students, curriculum_subjects, curriculum_offerings
 
 
