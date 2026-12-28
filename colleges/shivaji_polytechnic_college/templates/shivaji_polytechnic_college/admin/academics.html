@@ -703,8 +703,8 @@
                     </div>
                     <div style="font-weight:700; color:var(--navy); font-size:15px; margin-bottom:4px;">{{ sub.name }}</div>
                     <div style="display:flex; gap:6px; margin-top:6px; font-size:10px; font-weight:800; text-transform:lowercase;">
-                      <span class="cms-pill {% if sub.has_theory %}cms-pill-success{% else %}cms-pill-muted{% endif %}">th</span>
-                      <span class="cms-pill {% if sub.has_practical %}cms-pill-indigo{% else %}cms-pill-muted{% endif %}">pr</span>
+                      {% if sub.has_theory %}<span class="cms-pill cms-pill-success">th</span>{% endif %}
+                      {% if sub.has_practical %}<span class="cms-pill cms-pill-indigo">pr</span>{% endif %}
                     </div>
                   </div>
                   <div style="display:flex; flex-direction:column; gap:6px;">
