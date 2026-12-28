@@ -354,14 +354,24 @@ def admin_academics(request):
             code = request.POST.get('code', '').strip().upper()
             name = request.POST.get('name', '').strip()
             credits_val = int(request.POST.get('credits', '0') or 0)
+            has_theory = 'has_theory' in request.POST
+            has_practical = 'has_practical' in request.POST
+            if not has_theory and not has_practical:
+                has_theory = True
             sem = get_object_or_404(Semester, id=semester_id, college=college)
             dept = get_object_or_404(Department, id=dept_id, college=college)
             if code and name:
-                subject, _ = Subject.objects.get_or_create(
+                subject, created = Subject.objects.get_or_create(
                     college=college, program_class=sem.program_class, semester=sem, code=code,
-                    defaults={'name': name, 'credits': credits_val, 'department': dept, 'is_active': True}
+                    defaults={'name': name, 'credits': credits_val, 'department': dept, 'has_theory': has_theory, 'has_practical': has_practical, 'is_active': True}
                 )
-                ensure_subject_offering(college, subject, sem, target_year)
+                if not created:
+                    subject.name = name
+                    subject.credits = credits_val
+                    subject.has_theory = has_theory
+                    subject.has_practical = has_practical
+                    subject.save(update_fields=['name', 'credits', 'has_theory', 'has_practical'])
+                ensure_subject_offerings(college, subject, sem, target_year)
                 messages.success(request, f'Subject "{code} - {name}" created for {sem.name}.')
             redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
             if div_id:
@@ -371,19 +381,30 @@ def admin_academics(request):
 
         elif action == 'assign_teacher_inline':
             sub_id = request.POST.get('subject_id')
-            fac_id = request.POST.get('faculty_id')
+            fac_id_th = request.POST.get('faculty_id_th') or request.POST.get('faculty_id')
+            same_teacher = request.POST.get('same_teacher') == 'on'
+            fac_id_pr = request.POST.get('faculty_id_pr')
+            if same_teacher or not fac_id_pr:
+                fac_id_pr = fac_id_th
+
             subject = get_object_or_404(Subject, id=sub_id, college=college)
-            teacher = get_object_or_404(CollegeAccount, id=fac_id, college=college, role=CollegeAccount.Role.FACULTY)
+            teacher_th = get_object_or_404(CollegeAccount, id=fac_id_th, college=college, role=CollegeAccount.Role.FACULTY) if fac_id_th else None
+            teacher_pr = get_object_or_404(CollegeAccount, id=fac_id_pr, college=college, role=CollegeAccount.Role.FACULTY) if fac_id_pr else teacher_th
             sem = subject.semester
             dept = subject.department
             current_admin = CollegeAccount.objects.get(id=request.session[COLLEGE_SESSION_KEY])
 
-            with transaction.atomic(using=get_current_database_alias()):
-                ensure_subject_offering(
-                    college, subject, sem, target_year,
-                    faculty_owner_id=teacher.id, assigned_by=current_admin,
-                )
-            messages.success(request, f'Teacher {teacher.full_name} assigned to "{subject.code} - {subject.name}".')
+            if subject and teacher_th and sem:
+                with transaction.atomic(using=get_current_database_alias()):
+                    ensure_subject_offerings(
+                        college, subject, sem, target_year,
+                        faculty_owner_id_th=teacher_th.id,
+                        faculty_owner_id_pr=teacher_pr.id if teacher_pr else teacher_th.id,
+                        assigned_by=current_admin,
+                    )
+                messages.success(request, f'Teachers assigned to "{subject.code} - {subject.name}".')
+            else:
+                messages.error(request, 'Please select both a valid subject and faculty teacher.')
             redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
             if div_id:
                 redir += f"&division_id={div_id}"
@@ -748,14 +769,24 @@ def hod_academics(request):
             code = request.POST.get('code', '').strip().upper()
             name = request.POST.get('name', '').strip()
             credits_val = int(request.POST.get('credits', '0') or 0)
+            has_theory = 'has_theory' in request.POST
+            has_practical = 'has_practical' in request.POST
+            if not has_theory and not has_practical:
+                has_theory = True
             sem_id = request.POST.get('semester_id')
             sem = get_object_or_404(Semester, id=sem_id, program_class__program__department=curriculum_dept, college=college) if sem_id else None
             if sem and code and name:
-                subject, _ = Subject.objects.get_or_create(
+                subject, created = Subject.objects.get_or_create(
                     college=college, program_class=sem.program_class, semester=sem, code=code,
-                    defaults={'name': name, 'credits': credits_val, 'department': curriculum_dept, 'is_active': True}
+                    defaults={'name': name, 'credits': credits_val, 'department': curriculum_dept, 'has_theory': has_theory, 'has_practical': has_practical, 'is_active': True}
                 )
-                ensure_subject_offering(college, subject, sem, curriculum_year)
+                if not created:
+                    subject.name = name
+                    subject.credits = credits_val
+                    subject.has_theory = has_theory
+                    subject.has_practical = has_practical
+                    subject.save(update_fields=['name', 'credits', 'has_theory', 'has_practical'])
+                ensure_subject_offerings(college, subject, sem, curriculum_year)
                 messages.success(request, f'Subject "{code} - {name}" created for {sem.name}.')
             else:
                 messages.error(request, 'Please provide valid subject code, name, and semester.')
@@ -764,19 +795,27 @@ def hod_academics(request):
 
         elif action == 'assign_teacher_inline':
             sub_id = request.POST.get('subject_id')
-            fac_id = request.POST.get('faculty_id')
+            fac_id_th = request.POST.get('faculty_id_th') or request.POST.get('faculty_id')
+            same_teacher = request.POST.get('same_teacher') == 'on'
+            fac_id_pr = request.POST.get('faculty_id_pr')
+            if same_teacher or not fac_id_pr:
+                fac_id_pr = fac_id_th
+
             sem_id = request.POST.get('semester_id')
             sem = get_object_or_404(Semester, id=sem_id, program_class__program__department=curriculum_dept, college=college) if sem_id else None
             subject = get_object_or_404(Subject, id=sub_id, department=curriculum_dept, college=college) if sub_id else None
-            faculty = get_object_or_404(CollegeAccount, id=fac_id, role=CollegeAccount.Role.FACULTY, is_active=True, college=college) if fac_id else None
+            teacher_th = get_object_or_404(CollegeAccount, id=fac_id_th, role=CollegeAccount.Role.FACULTY, is_active=True, college=college) if fac_id_th else None
+            teacher_pr = get_object_or_404(CollegeAccount, id=fac_id_pr, role=CollegeAccount.Role.FACULTY, is_active=True, college=college) if fac_id_pr else teacher_th
 
-            if subject and faculty and sem:
+            if subject and teacher_th and sem:
                 with transaction.atomic(using=get_current_database_alias()):
-                    ensure_subject_offering(
+                    ensure_subject_offerings(
                         college, subject, sem, curriculum_year,
-                        faculty_owner_id=faculty.id, assigned_by=account,
+                        faculty_owner_id_th=teacher_th.id,
+                        faculty_owner_id_pr=teacher_pr.id if teacher_pr else teacher_th.id,
+                        assigned_by=account,
                     )
-                messages.success(request, f'Teacher {faculty.full_name} assigned to {subject.code} - {subject.name}.')
+                messages.success(request, f'Teachers assigned to "{subject.code} - {subject.name}".')
             else:
                 messages.error(request, 'Please select both a valid subject and faculty teacher.')
             ref = request.META.get('HTTP_REFERER')

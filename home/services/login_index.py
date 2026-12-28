@@ -24,23 +24,20 @@ def extract_identifier_keys(identifier: str) -> list[str]:
 
 
 def _account_keys(account, profile_phone: str = '') -> set[str]:
+    """Index only email for staff (Admin/HOD/Faculty) and phone number for students."""
     keys = set()
-    for val in (
-        account.username,
-        account.email,
-        account.employee_id,
-        account.enrollment_number,
-        account.phone_number,
-        profile_phone,
-    ):
-        clean = (val or '').strip()
-        if clean:
-            keys.add(clean.lower())
-    for phone_val in (account.phone_number, profile_phone):
-        digits = re.sub(r'\D', '', phone_val or '')
-        if len(digits) >= 10:
-            keys.add(digits)
-            keys.add(f'phone:{digits[-10:]}')
+    if account.role == 'student':
+        for phone_val in (account.phone_number, profile_phone):
+            clean = (phone_val or '').strip()
+            if clean:
+                digits = re.sub(r'\D', '', clean)
+                if len(digits) >= 10:
+                    keys.add(digits)
+                    keys.add(f'phone:{digits[-10:]}')
+    else:
+        email = (account.email or '').strip().lower()
+        if email:
+            keys.add(email)
     return keys
 
 

@@ -504,7 +504,7 @@ class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
         client = Client()
 
         response = client.post(reverse('unified_login'), {
-            'identifier': 'unifiedsuper',
+            'identifier': 'unifiedsuper@example.edu',
             'password': 'CentralStrongPass123!',
         })
 
@@ -563,10 +563,15 @@ class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
                 fetch_redirect_response=False,
             )
 
-            # HOD of College B goes straight to College B HOD dashboard
+            # HOD of College B goes straight to College B HOD dashboard via email (employee_id rejected)
             hod_client = Client()
-            hod_resp = hod_client.post(reverse('unified_login'), {
+            bad_hod = hod_client.post(reverse('unified_login'), {
                 'identifier': 'HOD-B-01',
+                'password': 'HodPass!123',
+            })
+            self.assertEqual(bad_hod.status_code, 200)
+            hod_resp = hod_client.post(reverse('unified_login'), {
+                'identifier': 'hod_b@example.edu',
                 'password': 'HodPass!123',
             })
             self.assertRedirects(
@@ -641,7 +646,7 @@ class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
         )
 
         login_resp = client.post(reverse('unified_login'), {
-            'identifier': 'rajgarande',
+            'identifier': 'raj@gmail.com',
             'password': 'CentralStrongPass123!',
         })
         self.assertRedirects(
@@ -716,7 +721,7 @@ class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
 
         client = Client()
         login_resp = client.post(reverse('unified_login'), {
-            'identifier': 'staletempadmin',
+            'identifier': 'staletemp@example.edu',
             'password': 'TempPass123!',
         })
         self.assertRedirects(login_resp, '/shivaji-polytechnic-college/dashboard/', fetch_redirect_response=False)
@@ -761,17 +766,17 @@ class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
                     college_id=col.pk,
                     role=CollegeAccount.Role.HOD,
                     full_name=f'Shared HOD {cid}',
-                    username='shared_hod',
+                    email='shared.hod@example.edu',
                     is_active=True,
                 )
                 acc.set_password('SamePass123!')
                 acc.save(using=alias)
 
             resp = client.post(reverse('unified_login'), {
-                'identifier': 'shared_hod',
+                'identifier': 'shared.hod@example.edu',
                 'password': 'SamePass123!',
             })
-            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.status_code, 200, f"Unexpected redirect to {resp.get('Location')}")
             self.assertContains(resp, 'Example Technical College')
             self.assertContains(resp, 'Second Example College')
 

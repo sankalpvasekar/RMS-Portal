@@ -142,8 +142,8 @@ class StudentRollForwardTests(TestCase):
             CourseEnrollment.objects.filter(student_profile=profile, offering__subject=self.sub2).exists()
         )
 
-        # Student logs in cleanly with original password
-        authed, err = authenticate_college_account(self.college, '2025FY001', 'OriginalPass@1')
+        # Student logs in cleanly with phone number and original password
+        authed, err = authenticate_college_account(self.college, '9820010001', 'OriginalPass@1')
         self.assertIsNotNone(authed)
         self.assertIsNone(err)
 
@@ -167,7 +167,7 @@ class StudentRollForwardTests(TestCase):
         self.sem2.is_open = True
         self.sem2.save(update_fields=['is_open'])
 
-        authed, err = authenticate_college_account(self.college, '2025FY099', 'LockedPass@1')
+        authed, err = authenticate_college_account(self.college, '9820010099', 'LockedPass@1')
         self.assertIsNone(authed)
         self.assertIn('no active semester', err.lower())
         profile = StudentProfile.objects.get(account__enrollment_number='2025FY099')

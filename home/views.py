@@ -90,14 +90,16 @@ def index(request):
 
 
 def _authenticate_central_superuser(request, identifier, password):
-    """Authenticate an active Central Super Admin by username or email."""
-    user = authenticate(request, username=identifier, password=password)
-    if user is None and '@' in identifier:
-        matched_user = User.objects.filter(
-            email__iexact=identifier, is_superuser=True, is_active=True
-        ).first()
-        if matched_user:
-            user = authenticate(request, username=matched_user.username, password=password)
+    """Authenticate an active Central Super Admin strictly by email address."""
+    clean = (identifier or '').strip()
+    if '@' not in clean:
+        return None
+    matched_user = User.objects.filter(
+        email__iexact=clean, is_superuser=True, is_active=True
+    ).first()
+    if not matched_user:
+        return None
+    user = authenticate(request, username=matched_user.username, password=password)
     if user is not None and user.is_active and user.is_superuser:
         return user
     return None
@@ -219,7 +221,7 @@ def unified_login(request):
                     elif auth_error and auth_error != 'Invalid credentials or inactive account.':
                         specific_error = auth_error
 
-            if matches:
+            if len(matches) == 1:
                 reg, slug, account = matches[0]
                 return _complete_college_login(
                     request,
@@ -229,6 +231,24 @@ def unified_login(request):
                     account.role,
                     account.must_change_password,
                 )
+            elif len(matches) > 1:
+                choices_map = {}
+                for reg, slug, account in matches:
+                    choices_map[reg.college_id] = {
+                        'slug': slug,
+                        'account_id': account.id,
+                        'role': account.role,
+                        'must_change_password': account.must_change_password,
+                    }
+                    portal_choices.append({
+                        'college_id': reg.college_id,
+                        'name': reg.name,
+                        'role': account.role,
+                    })
+                request.session['pending_portal_choices'] = {
+                    'expires_at': time.time() + 300,
+                    'choices': choices_map,
+                }
             else:
                 error = specific_error or 'Invalid credentials or inactive account.'
 

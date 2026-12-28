@@ -179,8 +179,8 @@
         {% csrf_token %}
 
         <div class="form-group">
-          <label for="identifierInput">Login ID / Email / Roll No / Phone</label>
-          <input id="identifierInput" type="text" name="identifier" value="{{ identifier|default:'' }}" required autofocus placeholder="Username, email, employee ID, roll no, or phone">
+          <label for="identifierInput">Email (Admin / HOD / Faculty) or Phone Number (Student)</label>
+          <input id="identifierInput" type="text" name="identifier" value="{{ identifier|default:'' }}" required autofocus placeholder="you@college.edu or 10-digit phone number">
         </div>
 
         <div class="form-group">

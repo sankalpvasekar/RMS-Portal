@@ -199,6 +199,8 @@ class Subject(models.Model):
     code = models.CharField(max_length=30)
     name = models.CharField(max_length=160)
     credits = models.PositiveSmallIntegerField(default=0)
+    has_theory = models.BooleanField(default=True)
+    has_practical = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
     class Meta:

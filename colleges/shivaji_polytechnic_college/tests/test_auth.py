@@ -78,59 +78,91 @@ class CollegeAuthenticationTests(TestCase):
             )
         return account
 
-    def test_college_admin_logs_in_with_username(self):
-        account = self.create_account(CollegeAccount.Role.ADMIN, 'username', 'collegeadmin')
-        response = self.client.post(reverse('college_001:college_login'), {
+    def test_college_admin_logs_in_with_email_only(self):
+        account = self.create_account(CollegeAccount.Role.ADMIN, 'email', 'admin@college.edu')
+        account.username = 'collegeadmin'
+        account.save(using='college_001', update_fields=['username'])
+
+        # Username must be rejected
+        bad = self.client.post(reverse('college_001:college_login'), {
             'identifier': 'collegeadmin',
+            'password': 'StrongPass!2026',
+        })
+        self.assertEqual(bad.status_code, 200)
+        self.assertNotIn('college_001_account_id', self.client.session)
+
+        # Email succeeds
+        response = self.client.post(reverse('college_001:college_login'), {
+            'identifier': 'admin@college.edu',
             'password': 'StrongPass!2026',
         })
         self.assertRedirects(response, reverse('college_001:dashboard'))
         self.assertEqual(self.client.session['college_001_account_id'], account.id)
         self.assertEqual(self.client.session['college_001_role'], 'admin')
 
-    def test_employee_id_login_and_role_redirect(self):
-        account = self.create_account(CollegeAccount.Role.FACULTY, 'employee_id', 'EMP001')
-        response = self.client.post(reverse('college_001:college_login'), {
+    def test_faculty_logs_in_with_email_and_employee_id_rejected(self):
+        account = self.create_account(CollegeAccount.Role.FACULTY, 'email', 'fac1@college.edu')
+        account.employee_id = 'EMP001'
+        account.save(using='college_001', update_fields=['employee_id'])
+
+        bad = self.client.post(reverse('college_001:college_login'), {
             'identifier': 'EMP001',
+            'password': 'StrongPass!2026',
+        })
+        self.assertEqual(bad.status_code, 200)
+        self.assertNotIn('college_001_account_id', self.client.session)
+
+        response = self.client.post(reverse('college_001:college_login'), {
+            'identifier': 'fac1@college.edu',
             'password': 'StrongPass!2026',
         })
         self.assertRedirects(response, reverse('college_001:dashboard'))
         dashboard = self.client.get(reverse('college_001:dashboard'))
         self.assertContains(dashboard, 'Faculty Dashboard')
 
-    def test_student_logs_in_with_enrollment_number(self):
-        self.create_account(CollegeAccount.Role.STUDENT, 'enrollment_number', 'ENR001')
-        response = self.client.post(reverse('college_001:college_login'), {
+    def test_student_logs_in_with_phone_only(self):
+        account = self.create_account(CollegeAccount.Role.STUDENT, 'phone_number', '9876543210')
+        account.enrollment_number = 'ENR001'
+        account.save(using='college_001', update_fields=['enrollment_number'])
+
+        bad = self.client.post(reverse('college_001:college_login'), {
             'identifier': 'ENR001',
+            'password': 'StrongPass!2026',
+        })
+        self.assertEqual(bad.status_code, 200)
+        self.assertNotIn('college_001_account_id', self.client.session)
+
+        response = self.client.post(reverse('college_001:college_login'), {
+            'identifier': '9876543210',
             'password': 'StrongPass!2026',
         })
         self.assertRedirects(response, reverse('college_001:dashboard'))
         self.assertContains(self.client.get(reverse('college_001:dashboard')), 'Student Dashboard')
 
     def test_inactive_account_cannot_login(self):
-        account = self.create_account(CollegeAccount.Role.ADMIN, 'username', 'inactive')
+        account = self.create_account(CollegeAccount.Role.ADMIN, 'email', 'inactive@college.edu')
         account.is_active = False
         account.save(using='college_001', update_fields=['is_active'])
         response = self.client.post(reverse('college_001:college_login'), {
-            'identifier': 'inactive',
+            'identifier': 'inactive@college.edu',
             'password': 'StrongPass!2026',
         })
         self.assertContains(response, 'Invalid credentials')
         self.assertNotIn('college_001_account_id', self.client.session)
 
     def test_role_permission_denies_faculty_admin_page(self):
-        self.create_account(CollegeAccount.Role.FACULTY, 'employee_id', 'EMP002')
+        self.create_account(CollegeAccount.Role.FACULTY, 'email', 'fac2@college.edu')
         self.client.post(reverse('college_001:college_login'), {
-            'identifier': 'EMP002',
+            'identifier': 'fac2@college.edu',
             'password': 'StrongPass!2026',
         })
         response = self.client.get(reverse('college_001:account_management'))
         self.assertEqual(response.status_code, 403)
 
     def test_logout_clears_college_session(self):
-        self.create_account(CollegeAccount.Role.STUDENT, 'enrollment_number', 'ENR002')
+        self.create_account(CollegeAccount.Role.STUDENT, 'phone_number', '9876543211')
         self.client.post(reverse('college_001:college_login'), {
-            'identifier': 'ENR002',
+            'identifier': '9876543211',
             'password': 'StrongPass!2026',
         })
         response = self.client.get(reverse('college_001:college_logout'))
@@ -161,25 +193,25 @@ class CollegeAuthenticationTests(TestCase):
             college=other_college,
             role=CollegeAccount.Role.ADMIN,
             full_name='Other Admin',
-            username='otheradmin',
+            email='otheradmin@other.edu',
             is_active=True,
         )
         account.set_password('StrongPass!2026')
         account.save(using='college_001')
         response = self.client.post(reverse('college_001:college_login'), {
-            'identifier': 'otheradmin',
+            'identifier': 'otheradmin@other.edu',
             'password': 'StrongPass!2026',
         })
         self.assertContains(response, 'Invalid credentials')
 
     def test_password_change_updates_college_local_password(self):
         account = self.create_account(
-            CollegeAccount.Role.STUDENT, 'enrollment_number', 'ENR003'
+            CollegeAccount.Role.STUDENT, 'phone_number', '9876543212'
         )
         account.must_change_password = True
         account.save(using='college_001', update_fields=['must_change_password'])
         self.client.post(reverse('college_001:college_login'), {
-            'identifier': 'ENR003',
+            'identifier': '9876543212',
             'password': 'StrongPass!2026',
         })
         response = self.client.post(reverse('college_001:password_change'), {

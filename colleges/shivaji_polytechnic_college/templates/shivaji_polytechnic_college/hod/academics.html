@@ -452,6 +452,10 @@
                   <label>Credits</label>
                   <input type="number" name="credits" value="4" min="1" max="10">
                 </div>
+                <div style="display:flex; gap:16px; align-items:center; margin:4px 0;">
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;"><input type="checkbox" name="has_theory" checked> Theory</label>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;"><input type="checkbox" name="has_practical"> Practical</label>
+                </div>
                 <button type="submit" class="primary-button" style="width:100%;">+ Create Subject</button>
               </form>
             {% else %}
@@ -522,12 +526,25 @@
                 <div>
                   <label>Subject</label>
                   <select name="subject_id" required>
-                    {% for sub in curriculum_subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% empty %}<option value="">No subjects yet</option>{% endfor %}
+                    {% for sub in curriculum_subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }} {% if sub.has_practical %}(Theory & Practical){% endif %}</option>{% empty %}<option value="">No subjects yet</option>{% endfor %}
                   </select>
                 </div>
                 <div>
-                  <label>Faculty Teacher</label>
-                  <select name="faculty_id" required>
+                  <label>Theory Teacher</label>
+                  <input type="text" id="thSearch" placeholder="🔍 Search theory teacher..." onkeyup="filterSelect('thSearch', 'facultySelectTh')" style="margin-bottom:4px; font-size:12px; padding:6px; width:100%; box-sizing:border-box;">
+                  <select name="faculty_id_th" id="facultySelectTh" required style="width:100%; padding:8px;">
+                    {% for fac in all_faculty %}<option value="{{ fac.id }}">{{ fac.full_name }} ({{ fac.department.code|default:"General" }})</option>{% empty %}<option value="">No faculty provisioned</option>{% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer; font-size:12px;">
+                    <input type="checkbox" name="same_teacher" id="sameTeacherCb" onchange="togglePracticalTeacher()"> Same teacher for Theory & Practical
+                  </label>
+                </div>
+                <div id="practicalTeacherGroup" style="display:block;">
+                  <label>Practical Teacher</label>
+                  <input type="text" id="prSearch" placeholder="🔍 Search practical teacher..." onkeyup="filterSelect('prSearch', 'facultySelectPr')" style="margin-bottom:4px; font-size:12px; padding:6px; width:100%; box-sizing:border-box;">
+                  <select name="faculty_id_pr" id="facultySelectPr" style="width:100%; padding:8px;">
                     {% for fac in all_faculty %}<option value="{{ fac.id }}">{{ fac.full_name }} ({{ fac.department.code|default:"General" }})</option>{% empty %}<option value="">No faculty provisioned</option>{% endfor %}
                   </select>
                 </div>
@@ -673,6 +690,23 @@
         const txt = ((td0 ? td0.textContent : '') + ' ' + (td1 ? td1.textContent : '')).toUpperCase();
         tr[i].style.display = txt.indexOf(filter) > -1 ? '' : 'none';
       }
+    }
+  }
+
+  function filterSelect(inputId, selectId) {
+    const q = document.getElementById(inputId).value.toLowerCase();
+    const sel = document.getElementById(selectId);
+    for (let i = 0; i < sel.options.length; i++) {
+      const txt = sel.options[i].text.toLowerCase();
+      sel.options[i].style.display = txt.indexOf(q) > -1 ? '' : 'none';
+    }
+  }
+
+  function togglePracticalTeacher() {
+    const cb = document.getElementById('sameTeacherCb');
+    const group = document.getElementById('practicalTeacherGroup');
+    if (group) {
+      group.style.display = cb.checked ? 'none' : 'block';
     }
   }
 

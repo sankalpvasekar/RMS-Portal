@@ -383,18 +383,11 @@ def _unique_offering_code(college, subject_code, academic_year):
     return candidate
 
 
-def ensure_subject_offering(
-    college, subject, semester, academic_year=None, faculty_owner_id=0, assigned_by=None
+def _get_or_create_single_offering(
+    college, subject, semester, academic_year, code, title, faculty_owner_id=0, assigned_by=None
 ):
-    """Ensure a published CourseOffering exists for the subject/semester/year and sync enrollments."""
-    if not academic_year:
-        academic_year = (
-            AcademicYear.objects.filter(college=college, is_current=True).first()
-            or AcademicYear.objects.filter(college=college, is_active=True).first()
-        )
-
     offering_qs = CourseOffering.objects.filter(
-        college=college, subject=subject, semester=semester,
+        college=college, subject=subject, semester=semester, code=code,
     )
     offering = offering_qs.filter(academic_year=academic_year).first() if academic_year else offering_qs.first()
     if not offering and academic_year:
@@ -406,8 +399,8 @@ def ensure_subject_offering(
     if not offering:
         offering = CourseOffering.objects.create(
             college=college,
-            code=_unique_offering_code(college, subject.code, academic_year),
-            title=subject.name,
+            code=_unique_offering_code(college, code, academic_year),
+            title=title,
             subject=subject,
             department=subject.department,
             program_class=subject.program_class,
@@ -419,8 +412,8 @@ def ensure_subject_offering(
         )
     else:
         updated_fields = []
-        if offering.title != subject.name:
-            offering.title = subject.name
+        if offering.title != title:
+            offering.title = title
             updated_fields.append('title')
         if offering.status != CourseOffering.Status.PUBLISHED:
             offering.status = CourseOffering.Status.PUBLISHED
@@ -456,6 +449,55 @@ def ensure_subject_offering(
             defaults={'student_id': sp.account_id, 'is_active': True},
         )
     return offering
+
+
+def ensure_subject_offerings(
+    college, subject, semester, academic_year=None,
+    faculty_owner_id_th=0, faculty_owner_id_pr=0, assigned_by=None
+):
+    """Ensure published CourseOfferings (Theory and/or Practical) exist and sync enrollments."""
+    if not academic_year:
+        academic_year = (
+            AcademicYear.objects.filter(college=college, is_current=True).first()
+            or AcademicYear.objects.filter(college=college, is_active=True).first()
+        )
+
+    offerings = []
+    has_th = getattr(subject, 'has_theory', True)
+    has_pr = getattr(subject, 'has_practical', False)
+
+    if has_th:
+        th_code = subject.code if not has_pr else f"{subject.code}-TH"
+        th_title = subject.name if not has_pr else f"{subject.name} (Theory)"
+        off_th = _get_or_create_single_offering(
+            college, subject, semester, academic_year,
+            code=th_code, title=th_title,
+            faculty_owner_id=faculty_owner_id_th or 0, assigned_by=assigned_by
+        )
+        offerings.append(off_th)
+
+    if has_pr:
+        pr_code = f"{subject.code}-PR"
+        pr_title = f"{subject.name} (Practical)"
+        off_pr = _get_or_create_single_offering(
+            college, subject, semester, academic_year,
+            code=pr_code, title=pr_title,
+            faculty_owner_id=faculty_owner_id_pr or faculty_owner_id_th or 0, assigned_by=assigned_by
+        )
+        offerings.append(off_pr)
+
+    return offerings
+
+
+def ensure_subject_offering(
+    college, subject, semester, academic_year=None, faculty_owner_id=0, assigned_by=None
+):
+    """Ensure a published CourseOffering exists for the subject/semester/year and sync enrollments."""
+    offings = ensure_subject_offerings(
+        college, subject, semester, academic_year=academic_year,
+        faculty_owner_id_th=faculty_owner_id, faculty_owner_id_pr=faculty_owner_id, assigned_by=assigned_by
+    )
+    return offings[0] if offings else None
 
 
 def sync_semester_offerings_and_enrollments(
