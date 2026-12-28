@@ -219,7 +219,7 @@ def unified_login(request):
                     elif auth_error and auth_error != 'Invalid credentials or inactive account.':
                         specific_error = auth_error
 
-            if len(matches) == 1:
+            if matches:
                 reg, slug, account = matches[0]
                 return _complete_college_login(
                     request,
@@ -229,24 +229,6 @@ def unified_login(request):
                     account.role,
                     account.must_change_password,
                 )
-            if len(matches) > 1:
-                choices_session = {}
-                for reg, slug, account in matches:
-                    choices_session[reg.college_id] = {
-                        'account_id': account.id,
-                        'role': account.role,
-                        'slug': slug,
-                        'must_change_password': bool(account.must_change_password),
-                    }
-                    portal_choices.append({
-                        'college_id': reg.college_id,
-                        'name': reg.name,
-                        'role': account.get_role_display(),
-                    })
-                request.session['pending_portal_choices'] = {
-                    'choices': choices_session,
-                    'expires_at': time.time() + 180,
-                }
             else:
                 error = specific_error or 'Invalid credentials or inactive account.'
 
