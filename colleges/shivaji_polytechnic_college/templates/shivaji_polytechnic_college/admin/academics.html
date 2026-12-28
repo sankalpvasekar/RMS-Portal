@@ -670,6 +670,10 @@
                     <label>Credits</label>
                     <input type="number" name="credits" value="4" min="1" max="10">
                   </div>
+                  <div style="display:flex; gap:16px; align-items:center; margin:4px 0;">
+                    <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;"><input type="checkbox" name="has_theory" checked> Theory</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;"><input type="checkbox" name="has_practical"> Practical</label>
+                  </div>
                   <button type="submit" class="primary-button" style="width:100%;">+ Create Subject</button>
                 </form>
               {% else %}
