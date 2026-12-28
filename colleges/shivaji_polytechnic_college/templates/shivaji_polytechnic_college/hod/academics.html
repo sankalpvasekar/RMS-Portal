@@ -484,18 +484,19 @@
                     </div>
                   </div>
                   <div style="font-weight:700; color:var(--navy); font-size:15px; margin-bottom:4px;">{{ sub.name }}</div>
-                  <div class="help" style="font-size:12px;">
-                    Teacher:
-                    {% if sub.offering.faculty_owner_id %}
-                      {% for fac in all_faculty %}{% if fac.id == sub.offering.faculty_owner_id %}<strong style="color:var(--emerald-dark);">{{ fac.full_name }}</strong>{% endif %}{% endfor %}
-                    {% else %}
-                      <span style="color:var(--crimson); font-weight:600;">Unassigned</span>
-                    {% endif %}
+                  <div style="display:flex; gap:6px; margin-top:6px; font-size:10px; font-weight:800; text-transform:lowercase;">
+                    <span class="cms-pill {% if sub.has_theory %}cms-pill-success{% else %}cms-pill-muted{% endif %}">th</span>
+                    <span class="cms-pill {% if sub.has_practical %}cms-pill-indigo{% else %}cms-pill-muted{% endif %}">pr</span>
                   </div>
                 </div>
-                {% if sub.offering %}
-                  <a href="{% url 'college_001:course_builder' sub.offering.id %}" class="secondary-button cms-btn-sm" style="width:100%;">Course Builder &rarr;</a>
-                {% endif %}
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  {% if sub.offering_th %}
+                    <a href="{% url 'college_001:course_builder' sub.offering_th.id %}" class="secondary-button cms-btn-sm" style="width:100%;">Theory Builder &rarr;</a>
+                  {% endif %}
+                  {% if sub.offering_pr %}
+                    <a href="{% url 'college_001:course_builder' sub.offering_pr.id %}" class="secondary-button cms-btn-sm" style="width:100%;">Practical Builder &rarr;</a>
+                  {% endif %}
+                </div>
               </div>
             {% empty %}
               <div class="cms-empty-state" style="grid-column:1 / -1;">No subjects created in this semester yet.</div>
@@ -567,24 +568,46 @@
               </thead>
               <tbody>
                 {% for sub in curriculum_subjects %}
-                  <tr>
-                    <td><strong>{{ sub.code }}</strong> &middot; {{ sub.name }}</td>
-                    <td>
-                      {% if sub.offering.faculty_owner_id %}
-                        {% for fac in all_faculty %}{% if fac.id == sub.offering.faculty_owner_id %}<strong style="color:var(--emerald-dark);">{{ fac.full_name }}</strong><div class="help" style="font-size:11.5px;">{{ fac.email }}</div>{% endif %}{% endfor %}
-                      {% else %}
-                        <span class="cms-pill cms-pill-danger">Unassigned</span>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {% if sub.offering.faculty_owner_id %}
-                        {% for fac in all_faculty %}{% if fac.id == sub.offering.faculty_owner_id %}{{ fac.department.name|default:"College-wide" }}{% endif %}{% endfor %}
-                      {% else %}-{% endif %}
-                    </td>
-                    <td style="text-align:center;">
-                      {% if sub.offering %}<a href="{% url 'college_001:course_builder' sub.offering.id %}" class="btn-link">Open &rarr;</a>{% else %}-{% endif %}
-                    </td>
-                  </tr>
+                  {% if sub.has_theory %}
+                    <tr>
+                      <td><strong>{{ sub.code }}-TH</strong> &middot; {{ sub.name }} <span class="cms-pill cms-pill-xs cms-pill-success">TH</span></td>
+                      <td>
+                        {% if sub.offering_th.faculty_owner_id %}
+                          {% for fac in all_faculty %}{% if fac.id == sub.offering_th.faculty_owner_id %}<strong style="color:var(--emerald-dark);">{{ fac.full_name }}</strong><div class="help" style="font-size:11.5px;">{{ fac.email }}</div>{% endif %}{% endfor %}
+                        {% else %}
+                          <span class="cms-pill cms-pill-danger">Unassigned</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if sub.offering_th.faculty_owner_id %}
+                          {% for fac in all_faculty %}{% if fac.id == sub.offering_th.faculty_owner_id %}{{ fac.department.name|default:"College-wide" }}{% endif %}{% endfor %}
+                        {% else %}-{% endif %}
+                      </td>
+                      <td style="text-align:center;">
+                        {% if sub.offering_th %}<a href="{% url 'college_001:course_builder' sub.offering_th.id %}" class="btn-link">Open &rarr;</a>{% else %}-{% endif %}
+                      </td>
+                    </tr>
+                  {% endif %}
+                  {% if sub.has_practical %}
+                    <tr>
+                      <td><strong>{{ sub.code }}-PR</strong> &middot; {{ sub.name }} <span class="cms-pill cms-pill-xs cms-pill-indigo">PR</span></td>
+                      <td>
+                        {% if sub.offering_pr.faculty_owner_id %}
+                          {% for fac in all_faculty %}{% if fac.id == sub.offering_pr.faculty_owner_id %}<strong style="color:var(--emerald-dark);">{{ fac.full_name }}</strong><div class="help" style="font-size:11.5px;">{{ fac.email }}</div>{% endif %}{% endfor %}
+                        {% else %}
+                          <span class="cms-pill cms-pill-danger">Unassigned</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if sub.offering_pr.faculty_owner_id %}
+                          {% for fac in all_faculty %}{% if fac.id == sub.offering_pr.faculty_owner_id %}{{ fac.department.name|default:"College-wide" }}{% endif %}{% endfor %}
+                        {% else %}-{% endif %}
+                      </td>
+                      <td style="text-align:center;">
+                        {% if sub.offering_pr %}<a href="{% url 'college_001:course_builder' sub.offering_pr.id %}" class="btn-link">Open &rarr;</a>{% else %}-{% endif %}
+                      </td>
+                    </tr>
+                  {% endif %}
                 {% empty %}
                   <tr><td colspan="4" style="text-align:center; padding:24px; color:var(--ink-muted);">No subjects created yet.</td></tr>
                 {% endfor %}

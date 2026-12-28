@@ -213,7 +213,7 @@ def _load_semester_workspace_data(
     curriculum_subjects = list(
         Subject.objects.filter(
             college=college, department=curriculum_dept, semester=curriculum_sem
-        ).order_by('code')
+        ).order_by('name', 'code')
     )
     offerings_qs = CourseOffering.objects.filter(
         college=college, department=curriculum_dept, semester=curriculum_sem,
@@ -223,9 +223,15 @@ def _load_semester_workspace_data(
             Q(academic_year=curriculum_year) | Q(academic_year__isnull=True)
         )
     curriculum_offerings = list(offerings_qs.prefetch_related('faculty_assignments__faculty'))
-    offerings_by_subject = {off.subject_id: off for off in curriculum_offerings if off.subject_id}
+    offerings_by_subject = {}
+    for off in curriculum_offerings:
+        if off.subject_id:
+            offerings_by_subject.setdefault(off.subject_id, []).append(off)
     for subj in curriculum_subjects:
-        subj.offering = offerings_by_subject.get(subj.id)
+        sub_offs = offerings_by_subject.get(subj.id, [])
+        subj.offerings = sub_offs
+        subj.offering_th = next((o for o in sub_offs if '-PR' not in o.code), sub_offs[0] if sub_offs else None)
+        subj.offering_pr = next((o for o in sub_offs if '-PR' in o.code), None)
     return curriculum_students, curriculum_subjects, curriculum_offerings
 
 
