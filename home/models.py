@@ -75,3 +75,30 @@ class SupportTicket(models.Model):
 
     class Meta:
         ordering = ('-created_at',)
+
+
+class TenantLoginIndex(models.Model):
+    """O(1) central identifier-to-college pointer (stores routing keys only, never passwords)."""
+    identifier_key = models.CharField(max_length=255, db_index=True)
+    college_id = models.CharField(max_length=20, db_index=True)
+    account_id = models.PositiveIntegerField()
+    role = models.CharField(max_length=20, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('identifier_key', 'college_id', 'account_id'),
+                name='unique_login_index_entry',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=('identifier_key', 'is_active'),
+                name='login_idx_ident_active',
+            ),
+            models.Index(
+                fields=('college_id', 'account_id'),
+                name='login_idx_college_acc',
+            ),
+        ]

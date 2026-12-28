@@ -1,19 +1,30 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<div class="page-header">
-  <div><p class="eyebrow">Faculty workspace</p><h1>Learning Resources</h1></div>
-  <a class="primary-button" href="{% url 'college_001:faculty_resource_create' %}">Add Learning Resource</a>
-</div>
-<div class="resource-grid">
-{% for resource in resources %}
-  <article class="resource-card">
-    <span class="resource-type">{{ resource.get_resource_type_display }}</span>
-    <h2>{{ resource.title }}</h2>
-    <p>{{ resource.description|default:"No description" }}</p>
-    <div class="status {{ resource.status }}">{{ resource.get_status_display }}</div>
-  </article>
-{% empty %}
-  <p>No learning resources yet.</p>
-{% endfor %}
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <p class="eyebrow">Faculty Workspace</p>
+      <h1>Learning Resources</h1>
+      <p class="subtitle">All curated Google Drive notes, PDFs, and reference links</p>
+    </div>
+    <a class="primary-button" href="{% url 'college_001:faculty_resource_create' %}">+ Add Learning Resource</a>
+  </div>
+
+  <div class="resource-grid">
+  {% for resource in resources %}
+    <article class="resource-card cms-card-hover">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <span class="resource-type">{{ resource.get_resource_type_display }}</span>
+        <span class="cms-pill {% if resource.status == 'published' %}cms-pill-success{% endif %}">{{ resource.get_status_display }}</span>
+      </div>
+      <h2 style="font-size:17px; margin:0 0 6px 0;">{{ resource.title }}</h2>
+      <p class="help" style="margin:0;">{{ resource.description|default:"No description" }}</p>
+    </article>
+  {% empty %}
+    <div class="cms-empty-state" style="grid-column:1 / -1;">
+      <p style="margin:0;">No learning resources created yet.</p>
+    </div>
+  {% endfor %}
+  </div>
 </div>
 {% endblock %}

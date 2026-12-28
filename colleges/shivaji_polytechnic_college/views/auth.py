@@ -14,8 +14,10 @@ from ..models import (
     FacultyCourseAssignment, Semester, StudentProfile, Subject, Unit, LearningResource,
 )
 from ..permissions import (
-    COLLEGE_ROLE_KEY, COLLEGE_SESSION_KEY, college_login_required, role_required,
+    COLLEGE_ROLE_KEY, COLLEGE_SESSION_KEY, _resolve_tenant_account, college_login_required, role_required,
 )
+from ..services.academic import sync_semester_offerings_and_enrollments
+from ..services.auth_service import authenticate_college_account
 
 def college_context():
     return get_object_or_404(College, college_id=get_current_college_id(), is_active=True)
@@ -23,62 +25,18 @@ def college_context():
 
 def college_login(request):
     college = college_context()
-    if request.session.get(COLLEGE_SESSION_KEY):
+    if _resolve_tenant_account(request) is not None:
         return redirect('college_001:dashboard')
+    if request.method == 'GET':
+        return redirect('/login/')
     form = CollegeLoginForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        identifier = form.cleaned_data['identifier'].strip()
-        password = form.cleaned_data['password']
-        digits_only = re.sub(r'\D', '', identifier)
-        account = None
-        for candidate in CollegeAccount.objects.filter(college=college, is_active=True):
-            cand_phone = candidate.phone_number or getattr(getattr(candidate, 'student_profile', None), 'phone', '')
-            cand_phone_digits = re.sub(r'\D', '', cand_phone) if cand_phone else ''
-            phone_match = bool(cand_phone and (identifier == cand_phone or (digits_only and cand_phone_digits and digits_only == cand_phone_digits)))
-            if (phone_match
-                    or identifier == candidate.username
-                    or identifier.lower() == candidate.email.lower()
-                    or identifier == candidate.employee_id
-                    or identifier == candidate.enrollment_number):
-                if candidate.check_password(password):
-                    account = candidate
-                    break
+        account, error_message = authenticate_college_account(
+            college,
+            form.cleaned_data['identifier'],
+            form.cleaned_data['password'],
+        )
         if account:
-            if account.role == CollegeAccount.Role.STUDENT:
-                profile = getattr(account, 'student_profile', None)
-                if not profile:
-                    form.add_error(None, 'Invalid credentials or student account is not enrolled in an active class.')
-                    return render(request, 'shivaji_polytechnic_college/auth/login.html', {
-                        'college': college, 'form': form,
-                    })
-                if profile.academic_year and not profile.academic_year.is_active:
-                    form.add_error(None, f'Invalid login: Academic Batch {profile.academic_year.name} is currently closed.')
-                    return render(request, 'shivaji_polytechnic_college/auth/login.html', {
-                        'college': college, 'form': form,
-                    })
-                if not profile.semester or not profile.semester.is_open or not profile.semester.is_active:
-                    open_sem = Semester.objects.filter(
-                        college=college,
-                        program_class=profile.program_class,
-                        is_open=True,
-                        is_active=True,
-                    ).first()
-                    if not open_sem and profile.department:
-                        open_sem = Semester.objects.filter(
-                            college=college,
-                            program_class__program__department=profile.department,
-                            is_open=True,
-                            is_active=True,
-                        ).first()
-                    if not open_sem:
-                        form.add_error(None, 'Invalid credentials or no active semester is currently open for your account.')
-                        return render(request, 'shivaji_polytechnic_college/auth/login.html', {
-                            'college': college, 'form': form,
-                        })
-                    profile.semester = open_sem
-                    profile.program_class = open_sem.program_class
-                    profile.save(update_fields=['semester', 'program_class'])
-
             request.session.cycle_key()
             request.session[COLLEGE_SESSION_KEY] = account.id
             request.session[COLLEGE_ROLE_KEY] = account.role
@@ -86,7 +44,7 @@ def college_login(request):
             if account.must_change_password:
                 return redirect('college_001:password_change')
             return redirect('college_001:dashboard')
-        form.add_error(None, 'Invalid credentials or inactive account.')
+        form.add_error(None, error_message)
     return render(request, 'shivaji_polytechnic_college/auth/login.html', {
         'college': college, 'form': form,
     })
@@ -94,17 +52,26 @@ def college_login(request):
 
 @college_login_required
 def college_logout(request):
+    was_super_admin = bool(
+        request.session.pop('super_admin_portal_mode', False)
+        and getattr(request.user, 'is_superuser', False)
+    )
     for key in (COLLEGE_SESSION_KEY, COLLEGE_ROLE_KEY, 'college_tenant_id'):
         request.session.pop(key, None)
+    if was_super_admin:
+        from django.contrib.auth import logout
+        logout(request)
+        return redirect('/login/')
     return redirect('college_001:college_login')
 
 
 @college_login_required
 def dashboard(request):
-    college = college_context()
-    account_id = request.session[COLLEGE_SESSION_KEY]
-    account = get_object_or_404(CollegeAccount, id=account_id, college=college, is_active=True)
-    if account.must_change_password:
+    college = request.college
+    account = request.college_account
+    if account.must_change_password and not (
+        request.session.get('super_admin_portal_mode') and getattr(request.user, 'is_superuser', False)
+    ):
         return redirect('college_001:password_change')
     role = request.session[COLLEGE_ROLE_KEY]
     context = {'account': account, 'role': role, 'college': college}
@@ -253,6 +220,10 @@ def dashboard(request):
 
         courses_list = []
         if profile and profile.semester:
+            sync_semester_offerings_and_enrollments(
+                college, profile.department, profile.semester, profile.academic_year,
+                student_profile=profile,
+            )
             CourseOffering.objects.filter(college=college, status='draft').update(status='published')
             offerings_qs = CourseOffering.objects.filter(
                 college=college,
@@ -261,11 +232,18 @@ def dashboard(request):
                 is_active=True,
             )
             if profile.academic_year:
-                offerings_qs = offerings_qs.filter(academic_year=profile.academic_year)
+                offerings_qs = offerings_qs.filter(
+                    Q(academic_year=profile.academic_year) | Q(academic_year__isnull=True)
+                )
             if profile.department:
                 offerings_qs = offerings_qs.filter(department=profile.department)
             offerings = offerings_qs.select_related('subject', 'department')
             for off in offerings:
+                CourseEnrollment.objects.get_or_create(
+                    offering=off,
+                    student_profile=profile,
+                    defaults={'student_id': account.id, 'is_active': True},
+                )
                 units_count = Unit.objects.filter(offering=off, is_active=True).count()
                 resources_count = LearningResource.objects.filter(offering=off).count()
                 fac_assignments = FacultyCourseAssignment.objects.filter(offering=off).select_related('faculty')
@@ -278,7 +256,7 @@ def dashboard(request):
                 courses_list.append({
                     'offering': off,
                     'subject': off.subject,
-                    'faculty_names': ", ".join(faculty_names) if faculty_names else "Faculty Assigned",
+                    'faculty_names': ", ".join(faculty_names) if faculty_names else "Pending Teacher Allocation",
                     'units_count': units_count,
                     'resources_count': resources_count,
                 })
@@ -292,6 +270,43 @@ def dashboard(request):
             'courses_list': courses_list,
             'courses_count': len(courses_list),
         })
+
+        # Surface active/upcoming quizzes directly on the student dashboard
+        student_quizzes = []
+        if profile:
+            from django.utils import timezone
+            from ..quizzes.models import Quiz, QuizAttempt, QuizResult
+            now = timezone.now()
+            enrolled_ids = [c['offering'].id for c in courses_list]
+            q_list = Quiz.objects.filter(
+                college=college,
+                course_offering_id__in=enrolled_ids,
+                status__in=(Quiz.Status.PUBLISHED, Quiz.Status.SCHEDULED),
+            ).select_related('course_offering').order_by('starts_at')
+            for qz in q_list:
+                closing = qz.closing_time_for(profile)
+                latest_att = QuizAttempt.objects.filter(quiz=qz, student=profile).order_by('-attempt_number').first()
+                res = QuizResult.objects.filter(quiz=qz, student=profile).first()
+                if latest_att and latest_att.state == QuizAttempt.State.IN_PROGRESS:
+                    badge = 'In Progress'
+                elif res:
+                    badge = 'Result Published'
+                elif latest_att:
+                    badge = 'Submitted'
+                elif now < qz.starts_at:
+                    badge = 'Upcoming'
+                elif now <= closing:
+                    badge = 'Available Now'
+                else:
+                    continue
+                student_quizzes.append({
+                    'quiz': qz,
+                    'closing_at': closing,
+                    'latest_attempt': latest_att,
+                    'result': res,
+                    'badge': badge,
+                })
+        context['student_quizzes'] = student_quizzes[:6]
     return render(request, f'shivaji_polytechnic_college/dashboards/{role}.html', context)
 
 

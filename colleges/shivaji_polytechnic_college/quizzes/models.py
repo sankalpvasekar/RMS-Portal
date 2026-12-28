@@ -18,6 +18,12 @@ class QuestionBankQuestion(models.Model):
         TRUE_FALSE = 'true_false', 'True / False'
         FILL_BLANK = 'fill_blank', 'Fill in the blanks'
         SHORT = 'short', 'Short answer'
+        DESCRIPTIVE = 'descriptive', 'Descriptive answer'
+
+    class Difficulty(models.TextChoices):
+        EASY = 'easy', 'Easy'
+        MEDIUM = 'medium', 'Medium'
+        HARD = 'hard', 'Hard'
 
     college = models.ForeignKey(College, on_delete=models.CASCADE)
     owner = models.ForeignKey(
@@ -27,7 +33,14 @@ class QuestionBankQuestion(models.Model):
     unit = models.ForeignKey(Unit, null=True, blank=True, on_delete=models.SET_NULL)
     topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.SET_NULL)
     question_type = models.CharField(max_length=16, choices=Type.choices)
+    difficulty = models.CharField(
+        max_length=12, choices=Difficulty.choices, default=Difficulty.MEDIUM
+    )
     prompt = models.TextField()
+    image = models.ImageField(upload_to='quiz_question_images/', null=True, blank=True)
+    default_marks = models.DecimalField(max_digits=7, decimal_places=2, default=1)
+    negative_marks = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    allow_partial_credit = models.BooleanField(default=False)
     explanation = models.TextField(blank=True)
     accepted_answers = models.JSONField(default=list, blank=True)
     case_sensitive = models.BooleanField(default=False)
@@ -92,9 +105,20 @@ class Quiz(models.Model):
         SCHEDULED = 'scheduled', 'Scheduled'
         ARCHIVED = 'archived', 'Archived'
 
+    class Category(models.TextChoices):
+        UNIT_TEST = 'unit_test', 'Unit Test'
+        PRACTICE = 'practice', 'Practice Test'
+        CLASS_TEST = 'class_test', 'Class Test'
+        INTERNAL_EXAM = 'internal_exam', 'Internal Examination'
+        ASSIGNMENT_QUIZ = 'assignment_quiz', 'Assignment Quiz'
+        MOCK_EXAM = 'mock_exam', 'Mock Examination'
+        CUSTOM = 'custom', 'Custom Examination'
+
     class ScoreMode(models.TextChoices):
         HIGHEST = 'highest', 'Highest score'
         LATEST = 'latest', 'Latest attempt'
+        FIRST = 'first', 'First attempt'
+        AVERAGE = 'average', 'Average score'
 
     class Navigation(models.TextChoices):
         FREE = 'free', 'Free navigation'
@@ -108,8 +132,15 @@ class Quiz(models.Model):
         MANUAL = 'manual', 'Manually selected questions'
         RANDOM = 'random', 'Random question pool'
 
+    class LatePolicy(models.TextChoices):
+        AUTO_SUBMIT = 'auto_submit', 'Auto-submit saved answers at deadline'
+        REJECT_LATE = 'reject_late', 'Strict deadline lock'
+
     class Review(models.TextChoices):
+        IMMEDIATE = 'immediate', 'Immediately after submission'
+        AFTER_CLOSE = 'after_close', 'After quiz closing time'
         AFTER_PUBLICATION = 'after_publication', 'Review after result publication'
+        CUSTOM_WINDOW = 'custom_window', 'During custom review window'
         SCORE_ONLY = 'score_only', 'Score only'
         HIDDEN = 'hidden', 'No result review'
 
@@ -121,29 +152,42 @@ class Quiz(models.Model):
         CollegeAccount, on_delete=models.PROTECT, related_name='owned_quizzes'
     )
     title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
     instructions = models.TextField(blank=True)
+    category = models.CharField(
+        max_length=24, choices=Category.choices, default=Category.UNIT_TEST
+    )
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     duration_minutes = models.PositiveSmallIntegerField()
-    attempt_limit = models.PositiveSmallIntegerField(
-        choices=((1, '1'), (2, '2'), (3, '3'), (0, 'Unlimited')), default=1
-    )
+    attempt_limit = models.PositiveSmallIntegerField(default=1)
     score_mode = models.CharField(
         max_length=10, choices=ScoreMode.choices, default=ScoreMode.HIGHEST
     )
+    default_marks = models.DecimalField(max_digits=7, decimal_places=2, default=1)
+    passing_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=40)
+    negative_marking_enabled = models.BooleanField(default=False)
+    late_submission_policy = models.CharField(
+        max_length=16, choices=LatePolicy.choices, default=LatePolicy.AUTO_SUBMIT
+    )
     shuffle_questions = models.BooleanField(default=False)
     shuffle_options = models.BooleanField(default=False)
+    questions_per_page = models.PositiveSmallIntegerField(default=1)
     navigation = models.CharField(
         max_length=12, choices=Navigation.choices, default=Navigation.FREE
     )
     review_visibility = models.CharField(
         max_length=24, choices=Review.choices, default=Review.AFTER_PUBLICATION
     )
+    review_opens_at = models.DateTimeField(null=True, blank=True)
+    review_closes_at = models.DateTimeField(null=True, blank=True)
+    review_options = models.JSONField(default=dict, blank=True)
     show_attempt_history = models.BooleanField(default=True)
     monitoring = models.CharField(
         max_length=12, choices=Monitoring.choices, default=Monitoring.NORMAL
     )
+    tab_switch_limit = models.PositiveSmallIntegerField(default=0)
     selection_mode = models.CharField(
         max_length=10, choices=Selection.choices, default=Selection.MANUAL
     )
@@ -159,10 +203,12 @@ class Quiz(models.Model):
 
     def clean(self):
         if self.faculty_owner_id and (
-            self.faculty_owner.role != CollegeAccount.Role.FACULTY
+            self.faculty_owner.role not in (
+                CollegeAccount.Role.FACULTY, CollegeAccount.Role.HOD, CollegeAccount.Role.ADMIN
+            )
             or self.faculty_owner.college_id != self.college_id
         ):
-            raise ValidationError({'faculty_owner': 'Quiz owner must be faculty in this college.'})
+            raise ValidationError({'faculty_owner': 'Quiz owner must be staff in this college.'})
         if self.course_offering_id and (
             self.course_offering.college_id != self.college_id
         ):
@@ -179,10 +225,42 @@ class Quiz(models.Model):
             not self.unit_id or self.topic.unit_id != self.unit_id
         ):
             raise ValidationError({'topic': 'Topic must belong to the selected unit.'})
-        if self.attempt_limit not in (0, 1, 2, 3):
-            raise ValidationError({'attempt_limit': 'Attempts must be 1, 2, 3, or unlimited.'})
-        if self.selection_mode == self.Selection.RANDOM and not self.random_question_count:
+        if self.attempt_limit is not None and self.attempt_limit < 0:
+            raise ValidationError({'attempt_limit': 'Attempts must be 0 (unlimited) or a positive number.'})
+        if self.selection_mode == self.Selection.RANDOM and not self.random_question_count and not self.sections.exists():
             raise ValidationError({'random_question_count': 'Set a positive number of random questions.'})
+
+    @property
+    def lifecycle_status(self):
+        if self.status == self.Status.ARCHIVED:
+            return 'archived'
+        if self.status == self.Status.DRAFT:
+            return 'draft'
+        now = timezone.now()
+        if now < self.starts_at:
+            return 'upcoming'
+        if now <= self.ends_at:
+            return 'active'
+        return 'completed'
+
+    def effective_review_options(self):
+        defaults = {
+            'show_summary': True,
+            'show_marks': True,
+            'show_percentage': True,
+            'show_question_marks': True,
+            'show_student_answer': True,
+            'show_correct_status': True,
+            'show_correct_answer': True,
+            'show_explanation': True,
+            'show_feedback': True,
+        }
+        opts = dict(defaults)
+        if isinstance(self.review_options, dict):
+            for k, v in self.review_options.items():
+                if k in opts:
+                    opts[k] = bool(v)
+        return opts
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password) if raw_password else ''
@@ -199,10 +277,33 @@ class Quiz(models.Model):
         return max(ends_at, latest.new_ends_at) if latest else ends_at
 
 
+class QuizSection(models.Model):
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='sections')
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
+    sequence = models.PositiveSmallIntegerField(default=1)
+    selection_mode = models.CharField(
+        max_length=10, choices=Quiz.Selection.choices, default=Quiz.Selection.MANUAL
+    )
+    question_count = models.PositiveSmallIntegerField(default=0)
+    marks_per_question = models.DecimalField(max_digits=7, decimal_places=2, default=1)
+    shuffle_questions = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ('sequence', 'id')
+        unique_together = ('quiz', 'sequence')
+
+
 class QuizQuestion(models.Model):
     quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='manual_questions')
+    section = models.ForeignKey(
+        QuizSection, null=True, blank=True, on_delete=models.SET_NULL, related_name='questions'
+    )
     question = models.ForeignKey(QuestionBankQuestion, on_delete=models.PROTECT)
     points = models.DecimalField(max_digits=7, decimal_places=2, default=1)
+    uses_default_marks = models.BooleanField(default=True)
+    negative_marks = models.DecimalField(max_digits=7, decimal_places=2, default=0)
     sequence = models.PositiveSmallIntegerField()
 
     class Meta:
@@ -245,7 +346,9 @@ class AttemptQuestion(models.Model):
     )
     bank_question = models.ForeignKey(QuestionBankQuestion, on_delete=models.PROTECT)
     sequence = models.PositiveSmallIntegerField()
+    section_title = models.CharField(max_length=160, blank=True)
     points = models.DecimalField(max_digits=7, decimal_places=2)
+    negative_marks = models.DecimalField(max_digits=7, decimal_places=2, default=0)
     question_snapshot = models.JSONField()
     option_order = models.JSONField(default=list)
 
@@ -259,6 +362,7 @@ class AttemptAnswer(models.Model):
         AttemptQuestion, on_delete=models.CASCADE, related_name='answer'
     )
     answer = models.JSONField(null=True, blank=True)
+    is_flagged = models.BooleanField(default=False)
     points_awarded = models.DecimalField(max_digits=7, decimal_places=2, default=0)
     is_correct = models.BooleanField(null=True, blank=True)
     feedback = models.TextField(blank=True)
@@ -380,6 +484,21 @@ class QuizMonitoringEvent(models.Model):
     event_type = models.CharField(max_length=24, default='tab_hidden')
     event_data = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class QuizAuditLog(models.Model):
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='audit_logs')
+    actor = models.ForeignKey(CollegeAccount, on_delete=models.PROTECT)
+    target_student = models.ForeignKey(
+        StudentProfile, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    action = models.CharField(max_length=40)
+    reason = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
 
 
 class QuizNotification(models.Model):

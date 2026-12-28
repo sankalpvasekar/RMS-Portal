@@ -219,6 +219,23 @@ class StudentProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class StudentTermEnrollment(models.Model):
+    """Historical per-semester enrollment record preserved across promotions and closed terms."""
+    college = models.ForeignKey(College, on_delete=models.CASCADE)
+    student_profile = models.ForeignKey(
+        StudentProfile, on_delete=models.CASCADE, related_name='term_enrollments'
+    )
+    department = models.ForeignKey(Department, on_delete=models.PROTECT)
+    program_class = models.ForeignKey(ProgramClass, on_delete=models.PROTECT)
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)
+    semester = models.ForeignKey('Semester', on_delete=models.PROTECT)
+    division = models.ForeignKey(Division, null=True, blank=True, on_delete=models.SET_NULL)
+    enrolled_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('student_profile', 'academic_year', 'semester')
+
+
 class FacultyCourseAssignment(models.Model):
     offering = models.ForeignKey(
         'CourseOffering', on_delete=models.CASCADE, related_name='faculty_assignments'

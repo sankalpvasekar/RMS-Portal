@@ -1,51 +1,210 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% load static %}
 {% block content %}
-<header class="quiz-attempt-header">
-  <div><p class="eyebrow">{{ quiz.course_offering.title }} · Attempt {{ attempt.attempt_number }}</p><h1>{{ quiz.title }}</h1></div>
-  <div class="quiz-clock" id="quiz-clock" data-seconds="{{ remaining_seconds }}" role="timer" aria-live="polite"></div>
-</header>
-<div class="quiz-workspace">
-  <nav class="question-nav" aria-label="Question navigator">
-    {% for question in questions %}<button type="button" class="question-nav-button" data-question-target="{{ question.item.sequence }}">{{ forloop.counter }}</button>{% endfor %}
-  </nav>
-  <div class="quiz-question-panel">
-    {% for question in questions %}
-    <section class="quiz-question" data-question="{{ question.item.sequence }}" {% if not forloop.first %}hidden{% endif %}>
-      <p class="eyebrow">Question {{ forloop.counter }} · {{ question.item.points }} points</p>
-      <h2>{{ question.prompt|linebreaksbr }}</h2>
-      <form class="answer-form" method="post" action="{% url 'college_001:quiz_save_answer' attempt.id %}">
-        {% csrf_token %}
-        <input type="hidden" name="sequence" value="{{ question.item.sequence }}">
-        {% if question.kind == 'multiple' %}<input type="hidden" name="kind" value="multiple">{% endif %}
-        {% if question.kind == 'single' or question.kind == 'true_false' %}
-          {% for option in question.options %}
-            <label class="quiz-option"><input type="radio" name="answer" value="{{ option.index }}" {% if question.item.answer.answer == option.index %}checked{% endif %}>{{ option.text }}</label>
-          {% endfor %}
-        {% elif question.kind == 'multiple' %}
-          {% for option in question.options %}
-            <label class="quiz-option"><input type="checkbox" name="answer" value="{{ option.index }}" {% if option.index in question.item.answer.answer %}checked{% endif %}>{{ option.text }}</label>
-          {% endfor %}
-        {% elif question.kind == 'fill_blank' %}
-          <label for="answer-{{ question.item.id }}">Your answer</label><input id="answer-{{ question.item.id }}" type="text" name="answer" value="{{ question.item.answer.answer|default:'' }}" maxlength="5000">
-        {% else %}
-          <label for="answer-{{ question.item.id }}">Your answer</label><textarea id="answer-{{ question.item.id }}" name="answer" rows="6" maxlength="5000">{{ question.item.answer.answer|default:'' }}</textarea>
-        {% endif %}
-        <span class="answer-save-status" aria-live="polite"></span>
-      </form>
-      <div class="quiz-nav-actions">
-        {% if not forloop.first %}<button type="button" class="secondary-button" data-question-prev>Previous</button>{% endif %}
-        {% if not forloop.last %}<button type="button" class="primary-button" data-question-next>Next</button>{% endif %}
+<style>
+  .exam-shell { max-width: 1320px; margin: 0 auto; padding-bottom: 40px; }
+  .exam-header {
+    position: sticky; top: 0; z-index: 40;
+    background: #0f172a; color: #ffffff;
+    border-radius: 10px; padding: 14px 20px; margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+  }
+  .exam-grid { display: grid; grid-template-columns: 1fr 290px; gap: 22px; align-items: start; }
+  @media (max-width: 920px) {
+    .exam-grid { grid-template-columns: 1fr; }
+    .exam-nav-drawer { position: static !important; }
+  }
+  .exam-q-wrapper {
+    display: grid; grid-template-columns: 135px 1fr; gap: 16px; margin-bottom: 18px;
+  }
+  @media (max-width: 680px) { .exam-q-wrapper { grid-template-columns: 1fr; } }
+  .exam-q-meta {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;
+    font-size: 12px; color: #334155;
+  }
+  .exam-q-card {
+    background: #e6f4f9; border: 1px solid #bae6fd; border-radius: 8px; padding: 20px 22px;
+  }
+  .exam-option {
+    display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px;
+    margin-bottom: 8px; background: rgba(255,255,255,0.75); border: 1px solid #bae6fd;
+    border-radius: 6px; cursor: pointer; font-size: 14px; color: #0f172a;
+  }
+  .exam-option:hover { background: #ffffff; border-color: #0284c7; }
+  .exam-nav-drawer {
+    position: sticky; top: 88px; background: #ffffff; border: 1.5px solid #cbd5e1;
+    border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .nav-num-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
+  .qnav-btn {
+    position: relative; padding: 7px 2px; border-radius: 5px; font-size: 12px; font-weight: 800;
+    cursor: pointer; border: 2px solid #cbd5e1; background: #fef9c3; color: #854d0e;
+  }
+  .qnav-btn.answered { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .qnav-btn.current { border-color: #0284c7 !important; box-shadow: 0 0 0 2px rgba(2,132,199,0.28); }
+  .qnav-btn .flag-dot {
+    display: none; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px;
+    border-radius: 50%; background: #7c3aed; border: 1.5px solid #fff;
+  }
+  .qnav-btn.flagged .flag-dot { display: block; }
+</style>
+
+<div class="exam-shell">
+  <!-- Sticky Header -->
+  <header class="exam-header">
+    <div>
+      <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">
+        {{ quiz.course_offering.code }} &middot; {{ quiz.course_offering.title }} &middot; Attempt {{ attempt.attempt_number }}
       </div>
-    </section>
-    {% endfor %}
-    <form method="post" action="{% url 'college_001:quiz_submit_attempt' attempt.id %}" id="submit-quiz">
-      {% csrf_token %}<input type="hidden" name="submission_key" value="{{ attempt.submission_key }}">
-      <button class="primary-button" type="submit" onclick="return confirm('Submit your quiz now? You cannot edit it afterward.')">Submit quiz</button>
-    </form>
-    <p class="help" id="connection-status" role="status">Answers save automatically when your connection is available.</p>
+      <h1 style="margin: 2px 0 0 0; font-size: 19px; font-weight: 900; color: #ffffff;">{{ quiz.title }}</h1>
+      <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">
+        Student: <strong>{{ account.full_name }}</strong> ({{ account.enrollment_number|default:account.username }})
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+      <span id="connection-status" role="status" style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 6px; background: rgba(255,255,255,0.12); color: #a7f3d0;">
+        ✓ All changes saved
+      </span>
+      <div style="background: #dc2626; color: #ffffff; padding: 7px 14px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Time Left</div>
+        <div id="quiz-clock" data-seconds="{{ remaining_seconds }}" role="timer" aria-live="polite" style="font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums;">--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="exam-grid">
+    <!-- Left / Main Question Panel -->
+    <div>
+      {% for question in questions %}
+      <section class="quiz-question" data-question="{{ question.item.sequence }}" {% if quiz.questions_per_page != 0 and not forloop.first %}hidden{% endif %}>
+        <div class="exam-q-wrapper">
+          <div class="exam-q-meta">
+            <div style="font-weight: 900; font-size: 14px; color: #0f172a; margin-bottom: 4px;">Question {{ forloop.counter }}</div>
+            {% if question.section_title %}<div style="color: #6d28d9; font-weight: 700; margin-bottom: 4px;">{{ question.section_title }}</div>{% endif %}
+            <div style="margin-bottom: 6px;">Mark out of <strong>{{ question.item.points }}</strong></div>
+            <div class="q-status-label" style="font-weight: 700; color: {% if question.is_answered %}#15803d{% else %}#b45309{% endif %}; margin-bottom: 8px;">
+              {% if question.is_answered %}Answer saved{% else %}Not yet answered{% endif %}
+            </div>
+            <button type="button" class="flag-toggle-btn" data-sequence="{{ question.item.sequence }}" data-flagged="{% if question.is_flagged %}1{% else %}0{% endif %}"
+              style="width: 100%; padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid {% if question.is_flagged %}#7c3aed{% else %}#cbd5e1{% endif %}; background: {% if question.is_flagged %}#f3e8ff{% else %}#ffffff{% endif %}; color: {% if question.is_flagged %}#6d28d9{% else %}#334155{% endif %};">
+              {% if question.is_flagged %}⚑ Flagged{% else %}⚐ Flag question{% endif %}
+            </button>
+          </div>
+
+          <div class="exam-q-card">
+            <div style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 14px; line-height: 1.5;">
+              {{ question.prompt|linebreaksbr }}
+            </div>
+            {% if question.image_url %}
+              <div style="margin-bottom: 14px;"><img src="{{ question.image_url }}" alt="Question diagram" style="max-width: 100%; max-height: 320px; border-radius: 6px; border: 1px solid #cbd5e1;"></div>
+            {% endif %}
+
+            <form class="answer-form" method="post" action="{% url 'college_001:quiz_save_answer' attempt.id %}" data-sequence="{{ question.item.sequence }}" data-kind="{{ question.kind }}">
+              {% csrf_token %}
+              <input type="hidden" name="sequence" value="{{ question.item.sequence }}">
+
+              {% if question.kind == 'single' or question.kind == 'true_false' %}
+                {% for option in question.options %}
+                  <label class="exam-option">
+                    <input type="radio" name="answer" value="{{ option.index }}" {% if question.item.answer.answer == option.index %}checked{% endif %} style="width: 16px; height: 16px; margin: 2px 0 0 0; padding: 0; flex-shrink: 0;">
+                    <span><strong>{{ option.letter }}.</strong> {{ option.text }}</span>
+                  </label>
+                {% endfor %}
+              {% elif question.kind == 'multiple' %}
+                {% for option in question.options %}
+                  <label class="exam-option">
+                    <input type="checkbox" name="answer" value="{{ option.index }}" {% if question.item.answer.answer and option.index in question.item.answer.answer %}checked{% endif %} style="width: 16px; height: 16px; margin: 2px 0 0 0; padding: 0; flex-shrink: 0;">
+                    <span><strong>{{ option.letter }}.</strong> {{ option.text }}</span>
+                  </label>
+                {% endfor %}
+              {% elif question.kind == 'fill_blank' %}
+                <input type="text" name="answer" value="{{ question.item.answer.answer|default:'' }}" maxlength="5000" placeholder="Type your answer..." style="width: 100%; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px;">
+              {% else %}
+                <textarea name="answer" rows="6" maxlength="5000" placeholder="Write your detailed answer..." style="width: 100%; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px;">{{ question.item.answer.answer|default:'' }}</textarea>
+              {% endif %}
+
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                <button type="button" class="clear-response-btn" data-sequence="{{ question.item.sequence }}" style="background: none; border: none; color: #0284c7; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0;">
+                  ✕ Clear my choice
+                </button>
+                <span class="answer-save-status" aria-live="polite" style="font-size: 11.5px; color: #475569; font-weight: 600;"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {% if quiz.questions_per_page != 0 %}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+          <div>
+            {% if not forloop.first %}<button type="button" class="secondary-button" data-question-prev>&larr; Previous page</button>{% endif %}
+          </div>
+          <div>
+            {% if not forloop.last %}
+              <button type="button" class="primary-button" data-question-next>Next page &rarr;</button>
+            {% else %}
+              <a href="{% url 'college_001:student_attempt_summary' attempt.id %}" class="primary-button" style="background: #047857; border-color: #047857;">Finish attempt &rarr;</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </section>
+      {% endfor %}
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+        <a href="{% url 'college_001:student_attempt_summary' attempt.id %}" id="finish-attempt-link" class="primary-button" style="background: #047857; border-color: #047857;">Finish Attempt &amp; Review Summary &rarr;</a>
+        <form method="post" action="{% url 'college_001:quiz_submit_attempt' attempt.id %}" id="submit-quiz" style="margin: 0;">
+          {% csrf_token %}
+          <input type="hidden" name="submission_key" value="{{ attempt.submission_key }}">
+          <button class="secondary-button" type="submit" onclick="return confirm('Submit all saved answers now? You cannot change them afterward.')">Quick Submit All</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Sticky Navigation Grid -->
+    <aside class="exam-nav-drawer">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 14px; font-weight: 900; color: #0f172a;">Quiz navigation</h3>
+        <span style="font-size: 11px; color: #64748b; font-weight: 700;">{{ questions|length }} Qs</span>
+      </div>
+
+      <div class="nav-num-grid" aria-label="Question navigator">
+        {% for question in questions %}
+          <button type="button"
+            class="qnav-btn {% if question.is_answered %}answered{% endif %} {% if question.is_flagged %}flagged{% endif %} {% if forloop.first %}current{% endif %}"
+            data-question-target="{{ question.item.sequence }}">
+            {{ forloop.counter }}
+            <span class="flag-dot"></span>
+          </button>
+        {% endfor %}
+      </div>
+
+      <div style="font-size: 11.5px; color: #475569; border-top: 1px solid #f1f5f9; padding-top: 10px; line-height: 1.7;">
+        <div>Total: <strong id="nav-total-count">{{ questions|length }}</strong></div>
+        <div>Answered (Green): <strong id="nav-answered-count">{{ answered_count }}</strong></div>
+        <div>Not Answered (Yellow): <strong id="nav-unanswered-count">{{ unanswered_count }}</strong></div>
+        <div>Flagged (Purple): <strong id="nav-flagged-count">{{ flagged_count }}</strong></div>
+      </div>
+
+      <a href="{% url 'college_001:student_attempt_summary' attempt.id %}" class="primary-button" style="display: block; text-align: center; margin-top: 14px; background: #0f172a; border-color: #0f172a; text-decoration: none;">
+        Finish attempt &hellip;
+      </a>
+    </aside>
   </div>
 </div>
-<script>window.quizAttemptConfig = { monitoring: "{{ quiz.monitoring }}", navigation: "{{ quiz.navigation }}", remainingSeconds: {{ remaining_seconds }} };</script>
+
+<script>
+  window.quizAttemptConfig = {
+    attemptId: {{ attempt.id }},
+    monitoring: "{{ quiz.monitoring }}",
+    tabSwitchLimit: {{ quiz.tab_switch_limit|default:0 }},
+    navigation: "{{ quiz.navigation }}",
+    questionsPerPage: {{ quiz.questions_per_page|default:1 }},
+    deadlineMs: {{ deadline_ms }},
+    serverNowMs: {{ server_now_ms }},
+    remainingSeconds: {{ remaining_seconds }}
+  };
+</script>
 <script src="{% static 'shivaji_polytechnic_college/js/quiz-attempt.js' %}" defer></script>
 {% endblock %}

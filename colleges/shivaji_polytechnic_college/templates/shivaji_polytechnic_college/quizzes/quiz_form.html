@@ -1,37 +1,216 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">Faculty assessment setup</p>
-<h1>{% if quiz %}Manage quiz{% else %}Create quiz{% endif %}</h1>
-{% if quiz %}
-  <div class="inline-actions">
-    <a class="secondary-button" href="{% url 'college_001:quiz_grading' quiz.id %}">Manual grading</a>
-    <a class="secondary-button" href="{% url 'college_001:quiz_publish' quiz.id %}">Publish results</a>
-    <a class="secondary-button" href="{% url 'college_001:quiz_retake' quiz.id %}">Grant special retake</a>
-    <a class="secondary-button" href="{% url 'college_001:quiz_extension' quiz.id %}">Extend deadline</a>
+<div style="max-width: 1020px; margin: 0 auto; padding: 10px 0 40px 0;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+    <div>
+      <p style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin: 0 0 4px 0;">Faculty Quiz Setup</p>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #0f172a;">{% if quiz %}Configure Quiz &middot; {{ quiz.title }}{% else %}Create New Quiz{% endif %}</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      {% if quiz %}
+        <a class="secondary-button" href="{% url 'college_001:course_builder' quiz.course_offering_id %}">&larr; Course Builder</a>
+        <a class="primary-button" href="{% url 'college_001:quiz_questions_manage' quiz.id %}" style="background: #6d28d9; border-color: #6d28d9;">➕ Upload / View MCQ Questions &rarr;</a>
+        <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">👥 Attempted / Unattempted</a>
+      {% else %}
+        <a class="secondary-button" href="{% url 'college_001:faculty_courses' %}">&larr; Allocated Courses</a>
+      {% endif %}
+    </div>
   </div>
-{% endif %}
-<section class="form-shell">
-  <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="save_quiz">
-    {{ form.non_field_errors }}
-    {% for field in form %}
-      <p class="quiz-form-field">
-        {{ field.label_tag }}{{ field }}
-        {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-        {{ field.errors }}
-      </p>
-    {% endfor %}
-    <button class="primary-button" type="submit">Save quiz</button>
-  </form>
-</section>
-{% if quiz %}
-<section class="form-shell quiz-secondary-panel">
-  <form method="post">
-    {% csrf_token %}<input type="hidden" name="action" value="archive">
-    <p>Archive removes the quiz from student availability without deleting its attempts or results.</p>
-    <button class="secondary-button" type="submit">Archive quiz</button>
-  </form>
-</section>
-{% endif %}
+
+  {% if quiz %}
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px;">
+    <div style="font-size: 13px; color: #334155;">
+      <strong>Quiz State:</strong>
+      {% if quiz.status == 'published' or quiz.status == 'scheduled' %}
+        <span style="padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 11px; text-transform: uppercase; background: #dcfce7; color: #166534;">🟢 Live &amp; Visible to Students</span>
+      {% else %}
+        <span style="padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 11px; text-transform: uppercase; background: #fef3c7; color: #92400e;">Draft (Upload at least 1 MCQ to activate)</span>
+      {% endif %}
+      &nbsp;&middot;&nbsp;
+      <strong>Questions:</strong> {{ quiz.manual_questions.count }}
+      &nbsp;&middot;&nbsp;
+      <strong>Default Marks:</strong> {{ quiz.default_marks }} per question
+    </div>
+  </div>
+  {% if has_attempts %}
+  <div style="background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 12.5px; color: #1e40af; font-weight: 600;">
+    ℹ️ Students have already started attempting this quiz. Questions and question marks are locked, while you can still increase Closing Date/Time, Duration, Review Visibility, or Display settings below.
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <section style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 24px;">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_quiz">
+      <input type="hidden" name="settings_only" value="1">
+      <input type="hidden" name="review_options_submitted" value="1">
+      <input type="hidden" name="selection_mode" value="manual">
+      <input type="hidden" name="random_question_count" value="0">
+      {% if quiz and quiz.unit_id %}<input type="hidden" name="unit" value="{{ quiz.unit_id }}">{% endif %}
+      {% if quiz and quiz.topic_id %}<input type="hidden" name="topic" value="{{ quiz.topic_id }}">{% endif %}
+      <input type="hidden" name="status" value="{% if quiz and quiz.status == 'published' %}published{% else %}draft{% endif %}">
+      <input type="hidden" name="score_mode" value="{% if quiz %}{{ quiz.score_mode }}{% else %}highest{% endif %}">
+      <input type="hidden" name="navigation" value="{% if quiz %}{{ quiz.navigation }}{% else %}free{% endif %}">
+      <input type="hidden" name="monitoring" value="{% if quiz %}{{ quiz.monitoring }}{% else %}normal{% endif %}">
+      <input type="hidden" name="show_attempt_history" value="on">
+      {{ form.non_field_errors }}
+
+      <h3 style="margin: 0 0 14px 0; font-size: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">1. Quiz Details &amp; Scheduling (AM / PM)</h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 18px;">
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Course / Subject</label>
+          {{ form.course_offering }}
+          {{ form.course_offering.errors }}
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Quiz Title</label>
+          {{ form.title }}
+          {{ form.title.errors }}
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Duration (Minutes)</label>
+          {{ form.duration_minutes }}
+          {{ form.duration_minutes.errors }}
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Allowed Attempts (0 = Unlimited)</label>
+          {{ form.attempt_limit }}
+          {{ form.attempt_limit.errors }}
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Default Marks Per Question</label>
+          {{ form.default_marks }}
+          {{ form.default_marks.errors }}
+        </div>
+      </div>
+
+      <!-- Explicit Separate AM/PM Date & Time Pickers -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Opening Date &amp; Time (AM / PM)</label>
+          <div style="display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr 0.8fr; gap: 6px;">
+            <input type="date" name="open_date" value="{{ open_parts.date }}" required style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+            <select name="open_hour" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="1" {% if open_parts.hour == "1" %}selected{% endif %}>01</option>
+              <option value="2" {% if open_parts.hour == "2" %}selected{% endif %}>02</option>
+              <option value="3" {% if open_parts.hour == "3" %}selected{% endif %}>03</option>
+              <option value="4" {% if open_parts.hour == "4" %}selected{% endif %}>04</option>
+              <option value="5" {% if open_parts.hour == "5" %}selected{% endif %}>05</option>
+              <option value="6" {% if open_parts.hour == "6" %}selected{% endif %}>06</option>
+              <option value="7" {% if open_parts.hour == "7" %}selected{% endif %}>07</option>
+              <option value="8" {% if open_parts.hour == "8" %}selected{% endif %}>08</option>
+              <option value="9" {% if open_parts.hour == "9" %}selected{% endif %}>09</option>
+              <option value="10" {% if open_parts.hour == "10" %}selected{% endif %}>10</option>
+              <option value="11" {% if open_parts.hour == "11" %}selected{% endif %}>11</option>
+              <option value="12" {% if open_parts.hour == "12" %}selected{% endif %}>12</option>
+            </select>
+            <select name="open_minute" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="00" {% if open_parts.minute == "00" %}selected{% endif %}>00</option>
+              <option value="05" {% if open_parts.minute == "05" %}selected{% endif %}>05</option>
+              <option value="10" {% if open_parts.minute == "10" %}selected{% endif %}>10</option>
+              <option value="15" {% if open_parts.minute == "15" %}selected{% endif %}>15</option>
+              <option value="20" {% if open_parts.minute == "20" %}selected{% endif %}>20</option>
+              <option value="25" {% if open_parts.minute == "25" %}selected{% endif %}>25</option>
+              <option value="30" {% if open_parts.minute == "30" %}selected{% endif %}>30</option>
+              <option value="35" {% if open_parts.minute == "35" %}selected{% endif %}>35</option>
+              <option value="40" {% if open_parts.minute == "40" %}selected{% endif %}>40</option>
+              <option value="45" {% if open_parts.minute == "45" %}selected{% endif %}>45</option>
+              <option value="50" {% if open_parts.minute == "50" %}selected{% endif %}>50</option>
+              <option value="55" {% if open_parts.minute == "55" %}selected{% endif %}>55</option>
+            </select>
+            <select name="open_ampm" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="AM" {% if open_parts.ampm == "AM" %}selected{% endif %}>AM</option>
+              <option value="PM" {% if open_parts.ampm == "PM" %}selected{% endif %}>PM</option>
+            </select>
+          </div>
+          {{ form.starts_at.errors }}
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Closing Date &amp; Time (AM / PM)</label>
+          <div style="display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr 0.8fr; gap: 6px;">
+            <input type="date" name="close_date" value="{{ close_parts.date }}" required style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+            <select name="close_hour" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="1" {% if close_parts.hour == "1" %}selected{% endif %}>01</option>
+              <option value="2" {% if close_parts.hour == "2" %}selected{% endif %}>02</option>
+              <option value="3" {% if close_parts.hour == "3" %}selected{% endif %}>03</option>
+              <option value="4" {% if close_parts.hour == "4" %}selected{% endif %}>04</option>
+              <option value="5" {% if close_parts.hour == "5" %}selected{% endif %}>05</option>
+              <option value="6" {% if close_parts.hour == "6" %}selected{% endif %}>06</option>
+              <option value="7" {% if close_parts.hour == "7" %}selected{% endif %}>07</option>
+              <option value="8" {% if close_parts.hour == "8" %}selected{% endif %}>08</option>
+              <option value="9" {% if close_parts.hour == "9" %}selected{% endif %}>09</option>
+              <option value="10" {% if close_parts.hour == "10" %}selected{% endif %}>10</option>
+              <option value="11" {% if close_parts.hour == "11" %}selected{% endif %}>11</option>
+              <option value="12" {% if close_parts.hour == "12" %}selected{% endif %}>12</option>
+            </select>
+            <select name="close_minute" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="00" {% if close_parts.minute == "00" %}selected{% endif %}>00</option>
+              <option value="05" {% if close_parts.minute == "05" %}selected{% endif %}>05</option>
+              <option value="10" {% if close_parts.minute == "10" %}selected{% endif %}>10</option>
+              <option value="15" {% if close_parts.minute == "15" %}selected{% endif %}>15</option>
+              <option value="20" {% if close_parts.minute == "20" %}selected{% endif %}>20</option>
+              <option value="25" {% if close_parts.minute == "25" %}selected{% endif %}>25</option>
+              <option value="30" {% if close_parts.minute == "30" %}selected{% endif %}>30</option>
+              <option value="35" {% if close_parts.minute == "35" %}selected{% endif %}>35</option>
+              <option value="40" {% if close_parts.minute == "40" %}selected{% endif %}>40</option>
+              <option value="45" {% if close_parts.minute == "45" %}selected{% endif %}>45</option>
+              <option value="50" {% if close_parts.minute == "50" %}selected{% endif %}>50</option>
+              <option value="55" {% if close_parts.minute == "55" %}selected{% endif %}>55</option>
+            </select>
+            <select name="close_ampm" style="padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              <option value="AM" {% if close_parts.ampm == "AM" %}selected{% endif %}>AM</option>
+              <option value="PM" {% if close_parts.ampm == "PM" %}selected{% endif %}>PM</option>
+            </select>
+          </div>
+          {{ form.ends_at.errors }}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">Instructions for Students</label>
+        {{ form.instructions }}
+        {{ form.instructions.errors }}
+      </div>
+
+      <h3 style="margin: 18px 0 14px 0; font-size: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">2. Display, Shuffling &amp; Review Settings</h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;">
+        <div><label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Passing %</label>{{ form.passing_percentage }}</div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Question Display</label>
+          <select name="questions_per_page" id="id_questions_per_page">
+            <option value="1" {% if not quiz or quiz.questions_per_page != 0 %}selected{% endif %}>One Question Per Page</option>
+            <option value="0" {% if quiz and quiz.questions_per_page == 0 %}selected{% endif %}>All Questions on Single Page</option>
+          </select>
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Review Visibility</label>
+          <select name="review_visibility" id="id_review_visibility">
+            <option value="immediate" {% if quiz.review_visibility == 'immediate' %}selected{% endif %}>Allow Review Immediately After Submit</option>
+            <option value="after_close" {% if quiz.review_visibility == 'after_close' or not quiz or quiz.review_visibility == 'after_publication' %}selected{% endif %}>Allow Review After Quiz Closes</option>
+            <option value="hidden" {% if quiz.review_visibility == 'hidden' %}selected{% endif %}>Do Not Allow Review</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 18px; flex-wrap: wrap; padding: 12px 14px; background: #f8fafc; border-radius: 8px; margin-bottom: 18px; font-size: 13px;">
+        <label>{{ form.shuffle_questions }} Shuffle Question Order for Students</label>
+      </div>
+
+      <input type="hidden" name="rev_show_summary" value="on">
+      <input type="hidden" name="rev_show_marks" value="on">
+      <input type="hidden" name="rev_show_percentage" value="on">
+      <input type="hidden" name="rev_show_question_marks" value="on">
+      <input type="hidden" name="rev_show_student_answer" value="on">
+      <input type="hidden" name="rev_show_correct_status" value="on">
+      <input type="hidden" name="rev_show_correct_answer" value="on">
+      <input type="hidden" name="rev_show_explanation" value="on">
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="primary-button" type="submit">Save quiz</button>
+      </div>
+    </form>
+  </section>
+</div>
 {% endblock %}

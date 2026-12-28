@@ -1,8 +1,67 @@
 {% extends 'shivaji_polytechnic_college/base.html' %}
 {% block content %}
-<h1>Assignments</h1>
-{% if role == 'faculty' %}<a class="button" href="{% url 'college_001:assignment_create' %}">Create assignment</a>{% endif %}
-{% for a in assignments %}<article class="card"><h2><a href="{% url 'college_001:assignment_detail' a.pk %}">{{ a.title }}</a></h2><p>{{ a.offering.title }} ? {{ a.get_status_display }} ? Deadline {{ a.deadline }}</p></article>{% empty %}<p>No assignments available.</p>{% endfor %}
-{% if dashboard %}<h2>Evaluation dashboard</h2>{% for d in dashboard %}<p><a href="{% url 'college_001:assignment_detail' d.assignment.pk %}">{{ d.assignment.title }}</a>: {{ d.report.pending_submission }} pending submissions ? {{ d.report.pending_evaluation }} pending evaluation ? {{ d.report.published }} published</p>{% endfor %}{% endif %}
-{% if notifications %}<h2>Notifications</h2>{% for n in notifications %}<p>{{ n.created_at }} ? {{ n.message }}</p>{% endfor %}{% endif %}
+<div class="workspace-shell">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">Coursework</p>
+      <h1>Assignments</h1>
+      <p class="subtitle">Submit coursework, track deadlines, and review published evaluation results.</p>
+    </div>
+    {% if role == 'faculty' %}
+      <a class="primary-button" href="{% url 'college_001:assignment_create' %}">+ Create assignment</a>
+    {% endif %}
+  </header>
+
+  <div class="resource-grid">
+  {% for a in assignments %}
+    <article class="cms-card cms-card-hover" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <span class="cms-pill cms-pill-primary">{{ a.offering.code|default:"Assignment" }}</span>
+          <span class="cms-pill {% if a.status == 'published' %}cms-pill-success{% elif a.status == 'archived' %}cms-pill-danger{% else %}cms-pill-amber{% endif %}">{{ a.get_status_display }}</span>
+        </div>
+        <h2 style="font-size:17px; margin:0 0 6px 0;"><a href="{% url 'college_001:assignment_detail' a.pk %}" style="color:var(--navy); text-decoration:none;">{{ a.title }}</a></h2>
+        <p class="help" style="margin:0;">{{ a.offering.title }} &middot; Deadline: <span class="tabular-nums">{{ a.deadline }}</span></p>
+      </div>
+      <a class="secondary-button cms-btn-sm" href="{% url 'college_001:assignment_detail' a.pk %}" style="width:100%;">Open Assignment &rarr;</a>
+    </article>
+  {% empty %}
+    <div class="cms-empty-state" style="grid-column:1 / -1;">
+      <p style="margin:0;">No assignments available.</p>
+    </div>
+  {% endfor %}
+  </div>
+
+  {% if dashboard %}
+  <div class="card" style="margin-top:24px;">
+    <div class="card-header">
+      <h2>Evaluation Dashboard</h2>
+    </div>
+    <ul class="item-list">
+      {% for d in dashboard %}
+        <li class="item-row">
+          <a href="{% url 'college_001:assignment_detail' d.assignment.pk %}" style="font-weight:700; color:var(--navy); text-decoration:none;">{{ d.assignment.title }}</a>
+          <span class="help">{{ d.report.pending_submission }} pending submissions &middot; {{ d.report.pending_evaluation }} pending evaluation &middot; {{ d.report.published }} published</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if notifications %}
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <h2>Assignment Notifications</h2>
+    </div>
+    <ul class="item-list">
+      {% for n in notifications %}
+        <li class="item-row">
+          <span>{{ n.message }}</span>
+          <small class="help tabular-nums">{{ n.created_at }}</small>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,12 +1,11 @@
 {% extends 'shivaji_polytechnic_college/base.html' %}
-
 {% block content %}
 <div class="workspace-shell">
   <div class="workspace-header">
     <div>
-      <span class="badge">Platform Capacity</span>
+      <p class="eyebrow">Platform Capacity</p>
       <h1>Resource Usage Dashboard</h1>
-      <p class="subtitle">Real-time capacity and utilization for {{ college.name }}</p>
+      <p class="subtitle">Real-time enrollment, faculty capacity, and storage status for {{ college.name }}</p>
     </div>
   </div>
 
@@ -25,15 +24,18 @@
     </div>
     <div class="stat-box">
       <span class="stat-number">{{ total_resources }}</span>
-      <span class="stat-text">Google Drive Learning Resources</span>
+      <span class="stat-text">Google Drive Resources</span>
     </div>
   </div>
 
   <div class="card">
-    <h2>Platform Health & Storage Architecture</h2>
-    <p>All institutional media and documents are securely hosted via Google Drive direct preview embeds, preserving server storage quotas and enforcing Google Workspace enterprise permissions.</p>
-    <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 14px; margin-top: 12px; color: #1E40AF;">
-      <strong>Multi-Tenant Database Isolation:</strong> Operational data for {{ college.name }} is isolated in the local college database partition. Cross-college read/write requests are strictly rejected at the router boundary.
+    <div class="card-header">
+      <h2>Platform Health &amp; Storage Architecture</h2>
+      <span class="cms-pill cms-pill-success">Isolated Partition</span>
+    </div>
+    <p style="margin-top:0; color:var(--ink-soft);">All institutional documents and media are hosted securely via Google Drive direct preview embeds, preserving server storage quotas and enforcing Google Workspace permissions.</p>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:14px 16px; margin-top:12px; color:#1e40af; font-size:13.5px;">
+      <strong>Multi-Tenant Database Isolation:</strong> Operational data for {{ college.name }} is strictly isolated in its dedicated college SQLite database partition.
     </div>
   </div>
 </div>

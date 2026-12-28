@@ -1,1 +1,64 @@
-#assignment-submission {max-width:70rem;display:grid;gap:1rem} #assignment-submission textarea {width:100%;box-sizing:border-box;min-height:16rem} .assignment-table{overflow-x:auto} .assignment-table table{width:100%} label{display:block;margin:.75rem 0} input,textarea,select{max-width:100%;box-sizing:border-box} @media(max-width:640px){#assignment-submission button{width:100%}.card{padding:1rem}table{font-size:.875rem}}
+/* Assignments Workspace */
+#assignment-submission {
+  max-width: 72rem;
+  display: grid;
+  gap: 1rem;
+}
+
+#assignment-submission textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 15rem;
+}
+
+.assignment-table {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.assignment-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+label {
+  display: block;
+  margin: 0.65rem 0 0.3rem;
+}
+
+input, textarea, select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #9b1c1c 0%, #7f1d1d 100%);
+  color: #ffffff;
+  border: 1px solid #7f1d1d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(155, 28, 28, 0.24);
+  transition: all 0.15s ease;
+}
+
+.button:hover {
+  background: linear-gradient(135deg, #7f1d1d 0%, #651515 100%);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  #assignment-submission button { width: 100%; }
+  .card { padding: 1rem; }
+  table { font-size: 0.875rem; }
+}

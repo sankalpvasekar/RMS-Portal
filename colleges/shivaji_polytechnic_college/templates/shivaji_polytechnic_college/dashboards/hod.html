@@ -1,240 +1,91 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<style>
-  .editorial-dashboard {
-    max-width: 1200px;
-    margin: 0 auto;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: #0f172a;
-  }
-  .editorial-header {
-    border-bottom: 2px solid #0f172a;
-    padding-bottom: 20px;
-    margin-bottom: 32px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .editorial-kicker {
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #64748b;
-    margin: 0 0 6px 0;
-  }
-  .editorial-title {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 0;
-    color: #0f172a;
-  }
-  .editorial-subtitle {
-    margin: 8px 0 0 0;
-    font-size: 14px;
-    color: #475569;
-  }
-  .editorial-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 16px;
-    margin-bottom: 36px;
-  }
-  .metric-tile {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  .metric-tile:hover {
-    border-color: #cbd5e1;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-  }
-  .metric-tile .tile-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #64748b;
-    margin-bottom: 8px;
-  }
-  .metric-tile .tile-value {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: #0f172a;
-    line-height: 1;
-    margin-bottom: 6px;
-  }
-  .metric-tile .tile-sub {
-    font-size: 12px;
-    color: #94a3b8;
-  }
-  .section-label {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .section-label h2 {
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0;
-    color: #0f172a;
-    text-transform: uppercase;
-  }
-  .section-label .line {
-    flex: 1;
-    height: 1px;
-    background: #e2e8f0;
-  }
-  .command-deck {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
-    margin-bottom: 36px;
-  }
-  .command-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 20px;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: all 0.15s ease;
-  }
-  .command-card:hover {
-    border-color: #0f172a;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    transform: translateY(-2px);
-  }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 12px;
-  }
-  .card-icon {
-    font-size: 20px;
-  }
-  .card-tag {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    background: #f1f5f9;
-    color: #475569;
-    border-radius: 4px;
-  }
-  .command-card h3 {
-    margin: 0 0 6px 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: #0f172a;
-  }
-  .command-card p {
-    margin: 0;
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.4;
-  }
-  .card-arrow {
-    margin-top: 14px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #0f172a;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-</style>
-
-<div class="editorial-dashboard">
-  <!-- MASTHEAD -->
-  <header class="editorial-header">
+<div class="workspace-shell">
+  <header class="workspace-header">
     <div>
-      <p class="editorial-kicker">Department Leadership &middot; {{ department.name }} ({{ department.code }})</p>
-      <h1 class="editorial-title">Head of Department Workspace</h1>
-      <p class="editorial-subtitle">Welcome, <strong>{{ account.full_name }}</strong> (ID: {{ account.employee_id }}). Manage curriculum course offerings, faculty teacher assignments, and student rosters.</p>
+      <p class="eyebrow">Department Leadership &middot; {{ department.name }} ({{ department.code }})</p>
+      <h1>Head of Department Workspace</h1>
+      <p class="subtitle">Welcome, <strong>{{ account.full_name }}</strong> &middot; ID: <span class="tabular-nums">{{ account.employee_id }}</span></p>
     </div>
     <div>
-      <a href="{% url 'college_001:hod_academics' %}" class="primary-button" style="padding: 8px 16px; font-size: 13px;">
-        Open Department Manager &rarr;
+      <a href="{% url 'college_001:hod_academics' %}" class="primary-button">
+        <span>Open Department Manager</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </a>
     </div>
   </header>
 
-  <!-- METRICS -->
-  <div class="editorial-metrics">
-    <div class="metric-tile">
-      <span class="tile-label">Department Faculty</span>
-      <span class="tile-value">{{ faculty }}</span>
-      <span class="tile-sub">Instructors allocated</span>
-    </div>
-    <div class="metric-tile">
-      <span class="tile-label">Enrolled Students</span>
-      <span class="tile-value">{{ students }}</span>
-      <span class="tile-sub">In {{ department.code }} roster</span>
-    </div>
-    <div class="metric-tile">
-      <span class="tile-label">Active Courses</span>
-      <span class="tile-value">{{ courses_count }}</span>
-      <span class="tile-sub">Curriculum offerings</span>
-    </div>
-    <div class="metric-tile">
-      <span class="tile-label">Open Terms</span>
-      <span class="tile-value">{{ open_semesters_count }}</span>
-      <span class="tile-sub">Active terms in session</span>
-    </div>
+  <div class="metric-grid">
+    <article>
+      <span>Department Faculty</span>
+      <strong>{{ faculty }}</strong>
+      <small class="help">Instructors allocated</small>
+    </article>
+    <article>
+      <span>Enrolled Students</span>
+      <strong>{{ students }}</strong>
+      <small class="help">In {{ department.code }} roster</small>
+    </article>
+    <article>
+      <span>Active Courses</span>
+      <strong>{{ courses_count }}</strong>
+      <small class="help">Curriculum offerings</small>
+    </article>
+    <article>
+      <span>Open Terms</span>
+      <strong>{{ open_semesters_count }}</strong>
+      <small class="help">Active terms in session</small>
+    </article>
   </div>
 
-  <!-- QUICK ACTIONS -->
-  <div class="section-label">
-    <h2>Department Operations</h2>
-    <div class="line"></div>
-  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2>Department Operations</h2>
+      <span class="cms-pill cms-pill-indigo">{{ department.code }} Quick Actions</span>
+    </div>
+    <div class="academic-grid">
+      <a href="{% url 'college_001:hod_academics' %}" class="cms-card cms-card-hover" style="border:1.5px solid #fca5a5; border-top:4px solid #9b1c1c; background:linear-gradient(180deg, #fef2f2 0%, #ffffff 34%); text-decoration:none; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="width:40px; height:40px; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#9b1c1c; display:grid; place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </span>
+            <span class="cms-pill cms-pill-primary">Offerings</span>
+          </div>
+          <h3 style="margin:0 0 6px 0; font-size:16px;">Course Offerings &amp; Teachers</h3>
+          <p class="help" style="margin:0;">Manage semester subjects, assign faculty, and coordinate curriculum delivery.</p>
+        </div>
+        <span class="btn-link">Manage Courses &rarr;</span>
+      </a>
 
-  <div class="command-deck">
-    <a href="{% url 'college_001:hod_academics' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📖</span>
-        <span class="card-tag">Offerings</span>
-      </div>
-      <h3>Course Offerings &amp; Teachers</h3>
-      <p>Assign faculty teachers to semester courses and monitor class teacher allocations.</p>
-      <span class="card-arrow">Manage Courses &rarr;</span>
-    </a>
+      <a href="{% url 'college_001:hod_academics' %}?tab=students" class="cms-card cms-card-hover" style="border:1.5px solid #6ee7b7; border-top:4px solid #047857; background:linear-gradient(180deg, #ecfdf5 0%, #ffffff 34%); text-decoration:none; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="width:40px; height:40px; border-radius:10px; background:#ecfdf5; border:1px solid #6ee7b7; color:#047857; display:grid; place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="cms-pill cms-pill-success">Excel (.xlsx)</span>
+          </div>
+          <h3 style="margin:0 0 6px 0; font-size:16px;">Student Roster &amp; Import</h3>
+          <p class="help" style="margin:0;">Upload division workbooks and manage enrolled student accounts cleanly.</p>
+        </div>
+        <span class="btn-link">Upload Roster &rarr;</span>
+      </a>
 
-    <a href="{% url 'college_001:hod_academics' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📥</span>
-        <span class="card-tag">Excel (.xlsx)</span>
-      </div>
-      <h3>Student Roster &amp; Import</h3>
-      <p>Upload new batch rosters with student names and phone numbers for instant portal access.</p>
-      <span class="card-arrow">Upload Roster &rarr;</span>
-    </a>
-
-    <a href="{% url 'college_001:hod_analytics' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📊</span>
-        <span class="card-tag">Attendance &lt; 75%</span>
-      </div>
-      <h3>Department Analytics</h3>
-      <p>Track attendance averages across courses, identify shortage alerts, and monitor grades.</p>
-      <span class="card-arrow">View Analytics &rarr;</span>
-    </a>
+      <a href="{% url 'college_001:hod_analytics' %}" class="cms-card cms-card-hover" style="border:1.5px solid #fcd34d; border-top:4px solid #b45309; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 34%); text-decoration:none; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="width:40px; height:40px; border-radius:10px; background:#fffbeb; border:1px solid #fcd34d; color:#b45309; display:grid; place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            <span class="cms-pill cms-pill-amber">Shortage &lt; 75%</span>
+          </div>
+          <h3 style="margin:0 0 6px 0; font-size:16px;">Department Analytics</h3>
+          <p class="help" style="margin:0;">Track attendance averages across courses, shortage alerts, and assessment trends.</p>
+        </div>
+        <span class="btn-link">View Analytics &rarr;</span>
+      </a>
+    </div>
   </div>
 </div>
 {% endblock %}

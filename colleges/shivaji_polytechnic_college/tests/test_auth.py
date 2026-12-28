@@ -1,8 +1,13 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from colleges.shivaji_polytechnic_college.models import College, Department, CollegeAccount
+from colleges.shivaji_polytechnic_college.models import (
+    AcademicYear, College, CollegeAccount, Department, Division, Program,
+    ProgramClass, Semester, StudentProfile,
+)
 
 
 class CollegeAuthenticationTests(TestCase):
@@ -16,6 +21,40 @@ class CollegeAuthenticationTests(TestCase):
         self.department = Department.objects.using('college_001').create(
             college=self.college, code='CSE', name='Computer Science'
         )
+        self.academic_year = AcademicYear.objects.using('college_001').create(
+            college=self.college,
+            name='2025-2026',
+            starts_on=date(2025, 6, 1),
+            ends_on=date(2026, 5, 31),
+            is_current=True,
+            is_active=True,
+        )
+        self.program = Program.objects.using('college_001').create(
+            college=self.college,
+            department=self.department,
+            code='BTECH-CSE',
+            name='Computer Science Engineering',
+        )
+        self.program_class = ProgramClass.objects.using('college_001').create(
+            college=self.college,
+            program=self.program,
+            name='First Year',
+            sequence=1,
+        )
+        self.semester = Semester.objects.using('college_001').create(
+            college=self.college,
+            program_class=self.program_class,
+            number=1,
+            name='Semester 1',
+            is_open=True,
+            is_active=True,
+        )
+        self.division = Division.objects.using('college_001').create(
+            college=self.college,
+            program_class=self.program_class,
+            academic_year=self.academic_year,
+            name='A',
+        )
 
     def create_account(self, role, identifier_field, identifier):
         account = CollegeAccount(
@@ -28,6 +67,15 @@ class CollegeAuthenticationTests(TestCase):
         setattr(account, identifier_field, identifier)
         account.set_password('StrongPass!2026')
         account.save(using='college_001')
+        if role == CollegeAccount.Role.STUDENT:
+            StudentProfile.objects.using('college_001').create(
+                account=account,
+                department=self.department,
+                program_class=self.program_class,
+                semester=self.semester,
+                academic_year=self.academic_year,
+                division=self.division,
+            )
         return account
 
     def test_college_admin_logs_in_with_username(self):
@@ -86,7 +134,11 @@ class CollegeAuthenticationTests(TestCase):
             'password': 'StrongPass!2026',
         })
         response = self.client.get(reverse('college_001:college_logout'))
-        self.assertRedirects(response, reverse('college_001:college_login'))
+        self.assertRedirects(
+            response,
+            reverse('college_001:college_login'),
+            target_status_code=302,
+        )
         self.assertNotIn('college_001_account_id', self.client.session)
 
     def test_central_super_admin_is_not_college_account(self):

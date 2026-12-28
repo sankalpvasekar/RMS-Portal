@@ -1,25 +1,50 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">College administration</p>
-<h1>Account management</h1>
-<section class="form-shell">
-  <h2>Create account</h2>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="primary-button" type="submit">Create account</button>
-  </form>
-</section>
-<section class="account-list">
-  {% for item in accounts %}
-  <article>
-    <div><strong>{{ item.full_name }}</strong><span>{{ item.get_role_display }}{% if item.department %} · {{ item.department.name }}{% endif %}</span></div>
-    <span class="status {% if item.is_active %}published{% endif %}">{% if item.is_active %}Active{% else %}Inactive{% endif %}</span>
-    <form method="post" action="{% url 'college_001:toggle_account' item.id %}">
-      {% csrf_token %}
-      <button class="secondary-button" type="submit">{% if item.is_active %}Deactivate{% else %}Activate{% endif %}</button>
-    </form>
-  </article>
-  {% empty %}<p>No accounts yet.</p>{% endfor %}
-</section>
+<div class="workspace-shell">
+  <div class="workspace-header">
+    <div>
+      <p class="eyebrow">College Administration</p>
+      <h1>Account Management</h1>
+      <p class="subtitle">Provision staff &amp; administrative access and manage active portal credentials.</p>
+    </div>
+  </div>
+
+  <div class="academic-grid">
+    <section class="form-shell">
+      <div class="card-header">
+        <h2>Create Account</h2>
+        <span class="cms-pill cms-pill-primary">Staff / Admin</span>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="primary-button" type="submit">Create account</button>
+      </form>
+    </section>
+
+    <section class="card" style="margin-bottom:0;">
+      <div class="card-header">
+        <h2>Existing Accounts</h2>
+        <span class="cms-pill">{{ accounts|length }} Accounts</span>
+      </div>
+      <div class="account-list" style="margin-top:0;">
+        {% for item in accounts %}
+        <article>
+          <div>
+            <strong>{{ item.full_name }}</strong>
+            <span>{{ item.get_role_display }}{% if item.department %} &middot; {{ item.department.name }}{% endif %}</span>
+          </div>
+          <span class="cms-pill {% if item.is_active %}cms-pill-success{% else %}cms-pill-danger{% endif %}">{% if item.is_active %}Active{% else %}Inactive{% endif %}</span>
+          <form method="post" action="{% url 'college_001:toggle_account' item.id %}">
+            {% csrf_token %}
+            <button class="secondary-button cms-btn-sm" type="submit">{% if item.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+          </form>
+        </article>
+        {% empty %}
+        <p class="empty-state">No accounts created yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
 {% endblock %}

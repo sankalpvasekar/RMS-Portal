@@ -1,25 +1,89 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Assessment workspace</p><h1>Quizzes</h1></div>
-  <div class="inline-actions">
-    <a class="secondary-button" href="{% url 'college_001:question_bank' %}">Private question bank</a>
-    <a class="primary-button" href="{% url 'college_001:quiz_create' %}">Create quiz</a>
-  </div>
-</header>
-<div class="resource-grid">
-{% for quiz in quizzes %}
-  <article class="resource-card">
-    <span class="resource-type">{{ quiz.course_offering.code }} · {{ quiz.get_status_display }}</span>
-    <h2>{{ quiz.title }}</h2>
-    <p>{{ quiz.course_offering.title }}</p>
-    <p>{{ quiz.starts_at }} – {{ quiz.ends_at }}</p>
-    <div class="inline-actions">
-      <a class="primary-button" href="{% url 'college_001:quiz_manage' quiz.id %}">Manage quiz</a>
-      <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">Analytics</a>
+<div style="max-width: 1200px; margin: 0 auto; padding: 10px 0 40px 0;">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px;">
+    <div>
+      <p style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; margin: 0 0 4px 0;">Assessment Workspace &middot; {{ college.name }}</p>
+      <h1 style="font-size: 28px; font-weight: 900; color: #0f172a; margin: 0;">📝 Quizzes &amp; Examinations</h1>
     </div>
-  </article>
-{% empty %}
-  <p>No quizzes have been created for your assigned courses.</p>
-{% endfor %}
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a class="secondary-button" href="{% url 'college_001:question_bank' %}">🗂 Question Bank</a>
+      <a class="primary-button" href="{% url 'college_001:quiz_create' %}" style="background: #6d28d9; border-color: #6d28d9;">+ Create New Quiz</a>
+    </div>
+  </header>
+
+  <!-- Summary Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; margin-bottom: 24px;">
+    <div style="background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Total Quizzes</div>
+      <div style="font-size: 28px; font-weight: 900; color: #0f172a; margin-top: 4px;">{{ metrics.total }}</div>
+    </div>
+    <div style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #15803d; text-transform: uppercase;">Active Now</div>
+      <div style="font-size: 28px; font-weight: 900; color: #166534; margin-top: 4px;">{{ metrics.active }}</div>
+    </div>
+    <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">Upcoming</div>
+      <div style="font-size: 28px; font-weight: 900; color: #1e40af; margin-top: 4px;">{{ metrics.upcoming }}</div>
+    </div>
+    <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase;">Completed</div>
+      <div style="font-size: 28px; font-weight: 900; color: #0f172a; margin-top: 4px;">{{ metrics.completed }}</div>
+    </div>
+    <div style="background: #faf5ff; border: 1.5px solid #e9d5ff; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #6d28d9; text-transform: uppercase;">Total Attempts</div>
+      <div style="font-size: 28px; font-weight: 900; color: #5b21b6; margin-top: 4px;">{{ metrics.attempts }}</div>
+    </div>
+    <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 16px;">
+      <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase;">Avg Score</div>
+      <div style="font-size: 28px; font-weight: 900; color: #92400e; margin-top: 4px;">{{ metrics.avg_score }}%</div>
+    </div>
+  </div>
+
+  <!-- Filter Tabs -->
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+    <a href="?tab=all" style="padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; text-decoration: none; {% if active_tab == 'all' %}background: #0f172a; color: #fff;{% else %}background: #f1f5f9; color: #334155;{% endif %}">All ({{ metrics.total }})</a>
+    <a href="?tab=active" style="padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; text-decoration: none; {% if active_tab == 'active' %}background: #15803d; color: #fff;{% else %}background: #f1f5f9; color: #334155;{% endif %}">🟢 Active ({{ metrics.active }})</a>
+    <a href="?tab=upcoming" style="padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; text-decoration: none; {% if active_tab == 'upcoming' %}background: #0284c7; color: #fff;{% else %}background: #f1f5f9; color: #334155;{% endif %}">🗓 Upcoming ({{ metrics.upcoming }})</a>
+    <a href="?tab=draft" style="padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; text-decoration: none; {% if active_tab == 'draft' %}background: #b45309; color: #fff;{% else %}background: #f1f5f9; color: #334155;{% endif %}">Draft ({{ metrics.draft }})</a>
+    <a href="?tab=completed" style="padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; text-decoration: none; {% if active_tab == 'completed' %}background: #475569; color: #fff;{% else %}background: #f1f5f9; color: #334155;{% endif %}">Completed ({{ metrics.completed }})</a>
+  </div>
+
+  <!-- Quiz Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;">
+    {% for quiz in quizzes %}
+      <article style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <span style="font-size: 11px; font-weight: 800; background: #eff6ff; color: #0284c7; padding: 3px 8px; border-radius: 4px;">
+              {{ quiz.course_offering.code }}{% if quiz.unit %} &middot; {{ quiz.unit.title }}{% endif %}
+            </span>
+            <span style="font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; {% if quiz.lifecycle_status == 'active' %}background: #dcfce7; color: #166534;{% elif quiz.lifecycle_status == 'upcoming' %}background: #dbeafe; color: #1e40af;{% elif quiz.lifecycle_status == 'draft' %}background: #fef3c7; color: #92400e;{% else %}background: #f1f5f9; color: #475569;{% endif %}">
+              {{ quiz.lifecycle_status|upper }}
+            </span>
+          </div>
+          <h2 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 800; color: #0f172a;">{{ quiz.title }}</h2>
+          <p style="margin: 0 0 8px 0; font-size: 12.5px; color: #475569;">{{ quiz.course_offering.title }} &middot; {{ quiz.get_category_display }}</p>
+          <div style="font-size: 12px; color: #64748b; line-height: 1.6; padding: 8px 10px; background: #f8fafc; border-radius: 6px; margin-bottom: 14px;">
+            <div><strong>Window:</strong> {{ quiz.starts_at|date:"d M Y, g:i A" }} &rarr; {{ quiz.ends_at|date:"d M Y, g:i A" }}</div>
+            <div><strong>Duration:</strong> {{ quiz.duration_minutes }} mins &middot; <strong>Questions:</strong> {{ quiz.question_count }} &middot; <strong>Attempts:</strong> {{ quiz.attempt_count }}</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <a class="primary-button" href="{% url 'college_001:quiz_questions_manage' quiz.id %}" style="padding: 7px 12px; font-size: 12px;">➕ Questions &amp; Marks</a>
+          <a class="secondary-button" href="{% url 'college_001:quiz_manage' quiz.id %}" style="padding: 7px 12px; font-size: 12px;">⚙ Settings</a>
+          <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}" style="padding: 7px 12px; font-size: 12px;">👥 Attempts &amp; Export</a>
+          <a class="secondary-button" href="{% url 'college_001:quiz_grading' quiz.id %}" style="padding: 7px 12px; font-size: 12px;">✏ Grade</a>
+          <a class="secondary-button" href="{% url 'college_001:quiz_publish' quiz.id %}" style="padding: 7px 12px; font-size: 12px;">📢 Publish</a>
+        </div>
+      </article>
+    {% empty %}
+      <div style="grid-column: 1 / -1; background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 40px 20px; text-align: center;">
+        <h3 style="margin: 0 0 6px 0; color: #0f172a;">No Quizzes Found</h3>
+        <p style="margin: 0 0 14px 0; font-size: 13px; color: #64748b;">Create a new quiz here or directly inside any section of your Course Builder.</p>
+        <a class="primary-button" href="{% url 'college_001:quiz_create' %}">+ Create New Quiz</a>
+      </div>
+    {% endfor %}
+  </div>
 </div>
 {% endblock %}

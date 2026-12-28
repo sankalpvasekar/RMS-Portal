@@ -36,10 +36,10 @@
                 {% if not g.is_completed %}
                   <form method="post" action="{% url 'college_001:toggle_goal_complete' g.pk %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                    <button type="submit" class="btn-sm">Complete</button>
                   </form>
                 {% else %}
-                  <span class="tag-done">&#x2714; Completed</span>
+                  <span class="tag-done">Completed</span>
                 {% endif %}
               </li>
             {% endfor %}
@@ -63,10 +63,10 @@
                 {% if not g.is_completed %}
                   <form method="post" action="{% url 'college_001:toggle_goal_complete' g.pk %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                    <button type="submit" class="btn-sm">Complete</button>
                   </form>
                 {% else %}
-                  <span class="tag-done">&#x2714; Completed</span>
+                  <span class="tag-done">Completed</span>
                 {% endif %}
               </li>
             {% endfor %}

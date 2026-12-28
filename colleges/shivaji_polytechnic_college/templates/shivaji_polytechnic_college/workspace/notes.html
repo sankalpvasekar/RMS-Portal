@@ -30,7 +30,7 @@
               <div class="note-card {% if n.is_pinned %}note-pinned{% endif %}">
                 <div class="note-header">
                   <span class="badge">{{ n.offering.title }}</span>
-                  {% if n.is_pinned %}<span class="pin-icon">&#x1F4CC; Pinned</span>{% endif %}
+                  {% if n.is_pinned %}<span class="pin-icon">Pinned</span>{% endif %}
                 </div>
                 <h3>{{ n.title }}</h3>
                 <div class="note-body">{{ n.content|linebreaks }}</div>

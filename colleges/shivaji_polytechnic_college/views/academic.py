@@ -20,11 +20,131 @@ from ..forms.account import AccountCreateForm
 from ..models import (
     AcademicYear, College, CollegeAccount, CourseEnrollment, CourseOffering,
     Department, Division, FacultyCourseAssignment, Program, ProgramClass,
-    Semester, StudentProfile, Subject,
+    Semester, StudentProfile, StudentTermEnrollment, Subject,
     StudentImportPreview,
 )
 from ..permissions import COLLEGE_SESSION_KEY, role_required, college_login_required
-from ..services.academic import create_students, parse_student_workbook
+from ..services.academic import (
+    attach_unassigned_division_students_to_semester,
+    bulk_update_semester_status,
+    create_students,
+    ensure_department_semesters,
+    ensure_subject_offering,
+    list_division_students,
+    list_roll_forward_sources,
+    normalize_division_name,
+    parse_student_workbook,
+    roll_forward_students_to_semester,
+    sync_semester_offerings_and_enrollments,
+)
+
+
+def _handle_division_upload_post(request, college, target_year, dept, target_div):
+    """Handle one-time Excel student upload directly at the Division level."""
+    if not (target_year and target_year.is_active):
+        messages.error(request, 'Academic batch must be open to upload students.')
+        return
+    upload = request.FILES.get('student_file')
+    if not upload or upload.size > 5 * 1024 * 1024:
+        messages.error(request, 'Please upload a valid Excel workbook (.xlsx) up to 5 MB.')
+        return
+    ensure_department_semesters(college, dept)
+    active_sem = (
+        Semester.objects.filter(
+            college=college,
+            program_class__program__department=dept,
+            is_open=True,
+            is_active=True,
+        )
+        .order_by('number')
+        .first()
+    )
+    pclass = (
+        target_div.program_class
+        if target_div
+        else (
+            active_sem.program_class
+            if active_sem
+            else ProgramClass.objects.filter(college=college, program__department=dept).order_by('sequence', 'id').first()
+        )
+    )
+    if not pclass:
+        messages.error(request, 'No academic class is configured for this department yet.')
+        return
+    rows, errs = parse_student_workbook(
+        upload,
+        college,
+        dept,
+        default_program_class_id=pclass.id,
+        default_academic_year_id=target_year.id,
+        default_semester_id=active_sem.id if active_sem else None,
+        default_division_id=target_div.id if target_div else None,
+    )
+    if errs:
+        for err in errs[:3]:
+            messages.error(request, err)
+    elif rows:
+        temp_pw = request.POST.get('temporary_password', '').strip() or 'Pass@1470'
+        create_students(rows, college, dept, temp_pw)
+        if active_sem:
+            messages.success(
+                request,
+                f'Uploaded {len(rows)} student(s) to {target_div.name if target_div else "Class"} '
+                f'and auto-enrolled them in active {active_sem.name}.',
+            )
+        else:
+            messages.success(
+                request,
+                f'Uploaded {len(rows)} student(s) to {target_div.name if target_div else "Class"}. '
+                f'They will attach automatically when you open a semester.',
+            )
+
+
+def _handle_roll_forward_post(
+    request, college, target_year, target_dept, target_sem, target_div, allowed_dept=None
+):
+    """Parse source_key and carry forward existing students with preserved logins & history."""
+    if not (target_year and target_year.is_active and target_sem and target_sem.is_open):
+        messages.error(request, 'Target semester must be open in an active batch to carry forward students.')
+        return
+    source_key = (request.POST.get('source_key') or '').strip()
+    parts = source_key.split(':')
+    if len(parts) != 4 or not all(p.isdigit() for p in parts):
+        messages.error(request, 'Please select a valid source semester to carry forward from.')
+        return
+    src_year_id, src_dept_id, src_sem_id, src_div_id = map(int, parts)
+    if allowed_dept is not None and src_dept_id != allowed_dept.id:
+        messages.error(request, 'You can only carry forward students from your own department.')
+        return
+    src_year = AcademicYear.objects.filter(id=src_year_id, college=college).first()
+    src_dept = Department.objects.filter(id=src_dept_id, college=college).first()
+    src_sem = Semester.objects.filter(id=src_sem_id, college=college).first()
+    src_div = Division.objects.filter(id=src_div_id, college=college).first() if src_div_id else None
+    if not (src_year and src_dept and src_sem):
+        messages.error(request, 'Selected source semester could not be found.')
+        return
+    moved, skipped = roll_forward_students_to_semester(
+        college,
+        src_year,
+        src_dept,
+        src_sem,
+        target_year,
+        target_dept,
+        target_sem,
+        target_division=target_div,
+        source_division=src_div,
+    )
+    if moved:
+        extra = f' ({skipped} already enrolled skipped.)' if skipped else ''
+        messages.success(
+            request,
+            f'Carried forward {moved} student(s) from {src_sem.name} to {target_sem.name} '
+            f'with existing logins, passwords, and {src_sem.name} history preserved.{extra}',
+        )
+    elif skipped:
+        messages.info(request, f'All {skipped} student(s) from {src_sem.name} are already enrolled in {target_sem.name}.')
+    else:
+        messages.warning(request, 'No active students were found in the selected source semester.')
 
 
 FORM_CONFIG = {
@@ -41,6 +161,71 @@ FORM_CONFIG = {
 
 def get_college():
     return get_object_or_404(College, college_id=get_current_college_id(), is_active=True)
+
+
+def _division_student_count(college, dept, academic_year, division=None):
+    """Count distinct students belonging to a division (current or historical)."""
+    term_qs = StudentTermEnrollment.objects.filter(college=college, department=dept)
+    cur_qs = StudentProfile.objects.filter(account__college=college, department=dept)
+    if academic_year:
+        term_qs = term_qs.filter(academic_year=academic_year)
+        cur_qs = cur_qs.filter(academic_year=academic_year)
+    if division is not None:
+        term_qs = term_qs.filter(division=division)
+        cur_qs = cur_qs.filter(division=division)
+    else:
+        term_qs = term_qs.filter(division__isnull=True)
+        cur_qs = cur_qs.filter(division__isnull=True)
+    ids = set(term_qs.values_list('student_profile_id', flat=True))
+    ids.update(cur_qs.values_list('id', flat=True))
+    return len(ids)
+
+
+def _load_semester_workspace_data(
+    college, curriculum_dept, curriculum_year, curriculum_sem, curriculum_division, is_single_class
+):
+    """Load students (including historical/promoted), subjects, and offerings for a semester."""
+    term_qs = StudentTermEnrollment.objects.filter(
+        college=college, department=curriculum_dept, semester=curriculum_sem,
+    )
+    cur_qs = StudentProfile.objects.filter(
+        account__college=college, department=curriculum_dept, semester=curriculum_sem,
+    )
+    if curriculum_year:
+        term_qs = term_qs.filter(academic_year=curriculum_year)
+        cur_qs = cur_qs.filter(academic_year=curriculum_year)
+    if curriculum_division:
+        term_qs = term_qs.filter(division=curriculum_division)
+        cur_qs = cur_qs.filter(division=curriculum_division)
+    elif is_single_class:
+        term_qs = term_qs.filter(division__isnull=True)
+        cur_qs = cur_qs.filter(division__isnull=True)
+
+    student_ids = set(term_qs.values_list('student_profile_id', flat=True))
+    student_ids.update(cur_qs.values_list('id', flat=True))
+
+    curriculum_students = list(
+        StudentProfile.objects.filter(id__in=student_ids)
+        .select_related('account', 'division')
+        .order_by('-id')
+    )
+    curriculum_subjects = list(
+        Subject.objects.filter(
+            college=college, department=curriculum_dept, semester=curriculum_sem
+        ).order_by('code')
+    )
+    offerings_qs = CourseOffering.objects.filter(
+        college=college, department=curriculum_dept, semester=curriculum_sem,
+    )
+    if curriculum_year:
+        offerings_qs = offerings_qs.filter(
+            Q(academic_year=curriculum_year) | Q(academic_year__isnull=True)
+        )
+    curriculum_offerings = list(offerings_qs.prefetch_related('faculty_assignments__faculty'))
+    offerings_by_subject = {off.subject_id: off for off in curriculum_offerings if off.subject_id}
+    for subj in curriculum_subjects:
+        subj.offering = offerings_by_subject.get(subj.id)
+    return curriculum_students, curriculum_subjects, curriculum_offerings
 
 
 @role_required(CollegeAccount.Role.ADMIN)
@@ -116,7 +301,15 @@ def admin_academics(request):
         
         # Check if target year is closed for modifications
         target_year = AcademicYear.objects.filter(id=year_id, college=college).first() if year_id else None
-        if target_year and not target_year.is_active and action in ('create_division_inline', 'create_subject_inline', 'assign_teacher_inline', 'direct_upload_students'):
+        guarded_actions = (
+            'create_division_inline',
+            'create_subject_inline',
+            'assign_teacher_inline',
+            'direct_upload_students',
+            'division_upload_students',
+            'roll_forward_students',
+        )
+        if target_year and not target_year.is_active and action in guarded_actions:
             messages.error(request, f'Academic Year "{target_year.name}" is closed (read-only). Creating or modifying records is disabled.')
             redir = f"{request.path}?year_id={year_id}&dept_id={dept_id or ''}"
             if div_id:
@@ -128,20 +321,19 @@ def admin_academics(request):
         if action == 'create_division_inline':
             div_name = request.POST.get('division_name', '').strip()
             dept = get_object_or_404(Department, id=dept_id, college=college) if dept_id else None
+            if dept:
+                ensure_department_semesters(college, dept)
             pclass_id = request.POST.get('program_class_id')
             if pclass_id:
                 pclass = ProgramClass.objects.filter(id=pclass_id, college=college).first()
             else:
                 pclass = ProgramClass.objects.filter(college=college, program__department=dept).order_by('sequence', 'id').first() if dept else None
-            
-            # Format nicely: if user entered "A", format as "Division A"
-            if div_name and not div_name.lower().startswith("division"):
-                formatted_name = f"Division {div_name.upper()}"
-            else:
-                formatted_name = div_name
 
-            if formatted_name and target_year and pclass:
-                # Check for existing division with the same name for this department and academic year
+            formatted_name = normalize_division_name(div_name)
+            if not target_year:
+                messages.error(request, 'Please select an active academic batch first.')
+                return redirect(f"{request.path}?view=years")
+            if formatted_name and pclass:
                 existing = Division.objects.filter(
                     college=college,
                     program_class__program__department=dept if dept else pclass.program.department,
@@ -155,7 +347,7 @@ def admin_academics(request):
                         college=college, program_class=pclass, academic_year=target_year, name=formatted_name,
                         is_active=True
                     )
-                    messages.success(request, f'"{formatted_name}" created for {dept.code if dept else pclass.name} ({target_year.name}).')
+                    messages.success(request, f'"{formatted_name}" created for {dept.code if dept else pclass.name} ({target_year.name}) with semesters ready.')
             return redirect(f"{request.path}?year_id={target_year.id}&dept_id={dept_id or ''}")
 
         elif action == 'create_subject_inline':
@@ -165,10 +357,11 @@ def admin_academics(request):
             sem = get_object_or_404(Semester, id=semester_id, college=college)
             dept = get_object_or_404(Department, id=dept_id, college=college)
             if code and name:
-                Subject.objects.get_or_create(
+                subject, _ = Subject.objects.get_or_create(
                     college=college, program_class=sem.program_class, semester=sem, code=code,
                     defaults={'name': name, 'credits': credits_val, 'department': dept, 'is_active': True}
                 )
+                ensure_subject_offering(college, subject, sem, target_year)
                 messages.success(request, f'Subject "{code} - {name}" created for {sem.name}.')
             redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
             if div_id:
@@ -184,29 +377,11 @@ def admin_academics(request):
             sem = subject.semester
             dept = subject.department
             current_admin = CollegeAccount.objects.get(id=request.session[COLLEGE_SESSION_KEY])
-            
+
             with transaction.atomic(using=get_current_database_alias()):
-                CourseOffering.objects.filter(college=college, status='draft').update(status='published')
-                offering, _ = CourseOffering.objects.get_or_create(
-                    college=college,
-                    code=f"{subject.code}-{target_year.name if target_year else 'GEN'}",
-                    defaults={
-                        'title': subject.name,
-                        'subject': subject,
-                        'department': dept,
-                        'program_class': subject.program_class,
-                        'semester': sem,
-                        'academic_year': target_year,
-                        'faculty_owner_id': teacher.id,
-                        'status': CourseOffering.Status.PUBLISHED,
-                        'is_active': True,
-                    }
-                )
-                offering.faculty_owner_id = teacher.id
-                offering.status = CourseOffering.Status.PUBLISHED
-                offering.save(update_fields=['faculty_owner_id', 'status'])
-                FacultyCourseAssignment.objects.get_or_create(
-                    offering=offering, faculty=teacher, defaults={'assigned_by': current_admin}
+                ensure_subject_offering(
+                    college, subject, sem, target_year,
+                    faculty_owner_id=teacher.id, assigned_by=current_admin,
                 )
             messages.success(request, f'Teacher {teacher.full_name} assigned to "{subject.code} - {subject.name}".')
             redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
@@ -237,6 +412,34 @@ def admin_academics(request):
                     temp_pw = request.POST.get('temporary_password', '').strip() or 'Pass@1470'
                     create_students(rows, college, dept, temp_pw)
                     messages.success(request, f'Successfully imported {len(rows)} students into {dept.name} ({sem.name}).')
+            redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
+            if div_id:
+                redir += f"&division_id={div_id}"
+            redir += f"&semester_id={sem.id}"
+            return redirect(redir)
+
+        elif action == 'division_upload_students':
+            dept = get_object_or_404(Department, id=dept_id, college=college)
+            target_div = (
+                Division.objects.filter(id=int(div_id), college=college).first()
+                if div_id and div_id.isdigit()
+                else None
+            )
+            _handle_division_upload_post(request, college, target_year, dept, target_div)
+            redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
+            if div_id:
+                redir += f"&division_id={div_id}"
+            return redirect(redir)
+
+        elif action == 'roll_forward_students':
+            dept = get_object_or_404(Department, id=dept_id, college=college)
+            sem = get_object_or_404(Semester, id=semester_id, college=college)
+            target_div = (
+                Division.objects.filter(id=int(div_id), college=college).first()
+                if div_id and div_id.isdigit()
+                else None
+            )
+            _handle_roll_forward_post(request, college, target_year, dept, sem, target_div)
             redir = f"{request.path}?year_id={target_year.id if target_year else ''}&dept_id={dept.id}"
             if div_id:
                 redir += f"&division_id={div_id}"
@@ -339,7 +542,9 @@ def admin_academics(request):
         for dept in departments:
             dept.sem_count = 2 if dept.code == 'FY' else 6
             dept.subject_count = Subject.objects.filter(college=college, department=dept).count()
-            dept.student_count = StudentProfile.objects.filter(account__college=college, department=dept).count()
+            cur_ids = set(StudentProfile.objects.filter(account__college=college, department=dept).values_list('id', flat=True))
+            hist_ids = set(StudentTermEnrollment.objects.filter(college=college, department=dept).values_list('student_profile_id', flat=True))
+            dept.student_count = len(cur_ids | hist_ids)
             dept.faculty_count = CollegeAccount.objects.filter(college=college, department=dept, role=CollegeAccount.Role.FACULTY, is_active=True).count()
     else:
         # Level 2, 3 & 4: Department selected
@@ -357,14 +562,10 @@ def admin_academics(request):
             if norm_name not in seen_d:
                 seen_d.add(norm_name)
                 d.display_name = norm_name
-                d.student_count = StudentProfile.objects.filter(
-                    account__college=college, department=curriculum_dept, academic_year=curriculum_year, division=d
-                ).count()
+                d.student_count = _division_student_count(college, curriculum_dept, curriculum_year, d)
                 curriculum_divisions.append(d)
         
-        single_class_student_count = StudentProfile.objects.filter(
-            account__college=college, department=curriculum_dept, academic_year=curriculum_year, division__isnull=True
-        ).count()
+        single_class_student_count = _division_student_count(college, curriculum_dept, curriculum_year, None)
 
         curriculum_div_id = request.GET.get('division_id')
         curriculum_division = None
@@ -389,6 +590,12 @@ def admin_academics(request):
             curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[1, 2]).order_by('number'))
         else:
             curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[3, 4, 5, 6, 7, 8]).order_by('number'))
+        if not curriculum_semesters:
+            ensure_department_semesters(college, curriculum_dept)
+            if curriculum_dept.code == 'FY':
+                curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[1, 2]).order_by('number'))
+            else:
+                curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[3, 4, 5, 6, 7, 8]).order_by('number'))
 
         active_semester = next((s for s in curriculum_semesters if s.is_open), None)
         closed_semesters = [s for s in curriculum_semesters if not s.is_open]
@@ -399,22 +606,20 @@ def admin_academics(request):
             curriculum_sem = Semester.objects.filter(college=college, id=curriculum_sem_id, program_class__program__department=curriculum_dept).first()
 
         if curriculum_sem:
-            student_filter = {
-                'account__college': college,
-                'department': curriculum_dept,
-                'semester': curriculum_sem,
-            }
-            if curriculum_division:
-                student_filter['division'] = curriculum_division
-            elif is_single_class:
-                student_filter['division__isnull'] = True
-            curriculum_students = list(StudentProfile.objects.filter(**student_filter).select_related('account', 'division').order_by('-id'))
-            curriculum_subjects = list(Subject.objects.filter(college=college, department=curriculum_dept, semester=curriculum_sem).order_by('code'))
-            curriculum_offerings = list(CourseOffering.objects.filter(college=college, department=curriculum_dept, semester=curriculum_sem, academic_year=curriculum_year).prefetch_related('faculty_assignments__faculty'))
-            
-            offerings_by_subject = {off.subject_id: off for off in curriculum_offerings if off.subject_id}
-            for subj in curriculum_subjects:
-                subj.offering = offerings_by_subject.get(subj.id)
+            curriculum_students, curriculum_subjects, curriculum_offerings = _load_semester_workspace_data(
+                college, curriculum_dept, curriculum_year, curriculum_sem, curriculum_division, is_single_class
+            )
+            roll_forward_sources = list_roll_forward_sources(
+                college, curriculum_sem, target_year=curriculum_year, target_division=curriculum_division
+            )
+            division_students = []
+        else:
+            roll_forward_sources = []
+            division_students = (
+                list_division_students(college, curriculum_dept, curriculum_year, curriculum_division)
+                if (curriculum_division or is_single_class)
+                else []
+            )
 
     account = CollegeAccount.objects.filter(id=request.session.get(COLLEGE_SESSION_KEY), college=college).first()
     return render(request, 'shivaji_polytechnic_college/admin/academics.html', {
@@ -457,7 +662,9 @@ def admin_academics(request):
         'curriculum_semesters': curriculum_semesters,
         'curriculum_sem': curriculum_sem,
         'curriculum_students': curriculum_students,
+        'division_students': division_students if curriculum_dept else [],
         'curriculum_subjects': curriculum_subjects,
+        'roll_forward_sources': roll_forward_sources if curriculum_dept else [],
         'curriculum_offerings': curriculum_offerings,
         'all_faculty': all_faculty,
     })
@@ -492,28 +699,48 @@ def hod_academics(request):
     # POST Operations for HOD
     if request.method == 'POST':
         action = request.POST.get('action')
+        hod_guarded_actions = (
+            'create_division_inline',
+            'create_subject_inline',
+            'assign_teacher_inline',
+            'direct_upload_students',
+            'division_upload_students',
+            'roll_forward_students',
+        )
+        if curriculum_year and not curriculum_year.is_active and action in hod_guarded_actions:
+            messages.error(request, f'Academic Year "{curriculum_year.name}" is closed (read-only). Changes are disabled.')
+            ref = request.META.get('HTTP_REFERER')
+            return redirect(ref if ref else 'college_001:hod_academics')
 
         if action == 'create_division_inline':
             div_name = request.POST.get('division_name', '').strip()
+            ensure_department_semesters(college, curriculum_dept)
             class_id = request.POST.get('class_id')
-            p_class = get_object_or_404(ProgramClass, id=class_id, program__department=curriculum_dept, college=college) if class_id else None
+            p_class = (
+                get_object_or_404(ProgramClass, id=class_id, program__department=curriculum_dept, college=college)
+                if class_id
+                else ProgramClass.objects.filter(college=college, program__department=curriculum_dept).order_by('sequence', 'id').first()
+            )
+            formatted_name = normalize_division_name(div_name)
             if not p_class:
                 messages.error(request, 'Please specify an academic class for the division.')
-            elif not div_name:
+            elif not formatted_name:
                 messages.error(request, 'Division name is required (e.g. A or B).')
             else:
                 existing = Division.objects.filter(
-                    college=college, program_class=p_class,
-                    academic_year=curriculum_year, name__iexact=div_name
+                    college=college,
+                    program_class__program__department=curriculum_dept,
+                    academic_year=curriculum_year,
+                    name__iexact=formatted_name,
                 ).first()
                 if existing:
-                    messages.warning(request, f'Division "{div_name}" already exists for {p_class.name}.')
+                    messages.warning(request, f'"{formatted_name}" already exists for {curriculum_dept.name}.')
                 else:
-                    new_div = Division.objects.create(
+                    Division.objects.create(
                         college=college, program_class=p_class,
-                        academic_year=curriculum_year, name=div_name
+                        academic_year=curriculum_year, name=formatted_name, is_active=True,
                     )
-                    messages.success(request, f'Division "{div_name}" created successfully for {p_class.name}.')
+                    messages.success(request, f'"{formatted_name}" created successfully for {p_class.name} with semesters ready.')
             ref = request.META.get('HTTP_REFERER')
             return redirect(ref if ref else 'college_001:hod_academics')
 
@@ -524,10 +751,11 @@ def hod_academics(request):
             sem_id = request.POST.get('semester_id')
             sem = get_object_or_404(Semester, id=sem_id, program_class__program__department=curriculum_dept, college=college) if sem_id else None
             if sem and code and name:
-                Subject.objects.get_or_create(
+                subject, _ = Subject.objects.get_or_create(
                     college=college, program_class=sem.program_class, semester=sem, code=code,
                     defaults={'name': name, 'credits': credits_val, 'department': curriculum_dept, 'is_active': True}
                 )
+                ensure_subject_offering(college, subject, sem, curriculum_year)
                 messages.success(request, f'Subject "{code} - {name}" created for {sem.name}.')
             else:
                 messages.error(request, 'Please provide valid subject code, name, and semester.')
@@ -544,35 +772,10 @@ def hod_academics(request):
 
             if subject and faculty and sem:
                 with transaction.atomic(using=get_current_database_alias()):
-                    CourseOffering.objects.filter(college=college, status='draft').update(status='published')
-                    offering, _ = CourseOffering.objects.get_or_create(
-                        subject=subject, academic_year=curriculum_year, semester=sem,
-                        college=college, department=curriculum_dept,
-                        defaults={
-                            'title': subject.name,
-                            'code': subject.code,
-                            'program_class': sem.program_class,
-                            'faculty_owner_id': faculty.id,
-                            'status': CourseOffering.Status.PUBLISHED,
-                            'is_active': True,
-                        }
+                    ensure_subject_offering(
+                        college, subject, sem, curriculum_year,
+                        faculty_owner_id=faculty.id, assigned_by=account,
                     )
-                    offering.faculty_owner_id = faculty.id
-                    offering.status = CourseOffering.Status.PUBLISHED
-                    offering.save(update_fields=['faculty_owner_id', 'status'])
-                    FacultyCourseAssignment.objects.filter(offering=offering).delete()
-                    FacultyCourseAssignment.objects.create(
-                        offering=offering, faculty=faculty, assigned_by=account
-                    )
-                    # Sync enrolled students
-                    st_profiles = StudentProfile.objects.filter(
-                        department=curriculum_dept, semester=sem, account__college=college
-                    )
-                    for sp in st_profiles:
-                        CourseEnrollment.objects.get_or_create(
-                            offering=offering, student_profile=sp,
-                            defaults={'student_id': sp.account_id, 'is_active': True}
-                        )
                 messages.success(request, f'Teacher {faculty.full_name} assigned to {subject.code} - {subject.name}.')
             else:
                 messages.error(request, 'Please select both a valid subject and faculty teacher.')
@@ -609,6 +812,36 @@ def hod_academics(request):
             ref = request.META.get('HTTP_REFERER')
             return redirect(ref if ref else 'college_001:hod_academics')
 
+        elif action == 'division_upload_students':
+            div_id = request.POST.get('division_id')
+            target_div = (
+                Division.objects.filter(
+                    id=div_id, program_class__program__department=curriculum_dept, college=college
+                ).first()
+                if div_id and div_id not in ('single', '0')
+                else None
+            )
+            _handle_division_upload_post(request, college, curriculum_year, curriculum_dept, target_div)
+            ref = request.META.get('HTTP_REFERER')
+            return redirect(ref if ref else 'college_001:hod_academics')
+
+        elif action == 'roll_forward_students':
+            sem_id = request.POST.get('semester_id')
+            div_id = request.POST.get('division_id')
+            sem = get_object_or_404(Semester, id=sem_id, program_class__program__department=curriculum_dept, college=college) if sem_id else None
+            target_div = (
+                Division.objects.filter(
+                    id=div_id, program_class__program__department=curriculum_dept, college=college
+                ).first()
+                if div_id and div_id not in ('single', '0')
+                else None
+            )
+            _handle_roll_forward_post(
+                request, college, curriculum_year, curriculum_dept, sem, target_div, allowed_dept=curriculum_dept
+            )
+            ref = request.META.get('HTTP_REFERER')
+            return redirect(ref if ref else 'college_001:hod_academics')
+
     # Query Classes and Divisions for HOD's department
     curriculum_classes = list(ProgramClass.objects.filter(college=college, program__department=curriculum_dept).order_by('sequence'))
     raw_divs = Division.objects.filter(
@@ -622,14 +855,10 @@ def hod_academics(request):
         if norm_name not in seen_d:
             seen_d.add(norm_name)
             d.display_name = norm_name
-            d.student_count = StudentProfile.objects.filter(
-                account__college=college, department=curriculum_dept, academic_year=curriculum_year, division=d
-            ).count()
+            d.student_count = _division_student_count(college, curriculum_dept, curriculum_year, d)
             curriculum_divisions.append(d)
 
-    single_class_student_count = StudentProfile.objects.filter(
-        account__college=college, department=curriculum_dept, academic_year=curriculum_year, division__isnull=True
-    ).count()
+    single_class_student_count = _division_student_count(college, curriculum_dept, curriculum_year, None)
 
     curriculum_div_id = request.GET.get('division_id')
     curriculum_division = None
@@ -659,6 +888,12 @@ def hod_academics(request):
         curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[1, 2]).order_by('number'))
     else:
         curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[3, 4, 5, 6, 7, 8]).order_by('number'))
+    if not curriculum_semesters:
+        ensure_department_semesters(college, curriculum_dept)
+        if curriculum_dept.code == 'FY':
+            curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[1, 2]).order_by('number'))
+        else:
+            curriculum_semesters = list(Semester.objects.filter(college=college, program_class__program__department=curriculum_dept, number__in=[3, 4, 5, 6, 7, 8]).order_by('number'))
 
     active_semester = next((s for s in curriculum_semesters if s.is_open), None)
     closed_semesters = [s for s in curriculum_semesters if not s.is_open]
@@ -671,22 +906,23 @@ def hod_academics(request):
     curriculum_students = []
     curriculum_subjects = []
     curriculum_offerings = []
+    roll_forward_sources = []
+    division_students = []
     if curriculum_sem:
-        student_filter = {
-            'account__college': college,
-            'department': curriculum_dept,
-            'semester': curriculum_sem,
-        }
-        if curriculum_division:
-            student_filter['division'] = curriculum_division
-        elif is_single_class:
-            student_filter['division__isnull'] = True
-        curriculum_students = list(StudentProfile.objects.filter(**student_filter).select_related('account', 'division').order_by('-id'))
-        curriculum_subjects = list(Subject.objects.filter(college=college, department=curriculum_dept, semester=curriculum_sem).order_by('code'))
-        curriculum_offerings = list(CourseOffering.objects.filter(college=college, department=curriculum_dept, semester=curriculum_sem, academic_year=curriculum_year).prefetch_related('faculty_assignments__faculty'))
-        offerings_by_subject = {off.subject_id: off for off in curriculum_offerings if off.subject_id}
-        for subj in curriculum_subjects:
-            subj.offering = offerings_by_subject.get(subj.id)
+        curriculum_students, curriculum_subjects, curriculum_offerings = _load_semester_workspace_data(
+            college, curriculum_dept, curriculum_year, curriculum_sem, curriculum_division, is_single_class
+        )
+        roll_forward_sources = list_roll_forward_sources(
+            college,
+            curriculum_sem,
+            target_year=curriculum_year,
+            target_division=curriculum_division,
+            department=curriculum_dept,
+        )
+    elif curriculum_division or is_single_class:
+        division_students = list_division_students(
+            college, curriculum_dept, curriculum_year, curriculum_division
+        )
 
     all_faculty = list(CollegeAccount.objects.filter(college=college, role=CollegeAccount.Role.FACULTY, is_active=True).select_related('department').order_by('full_name'))
 
@@ -713,7 +949,9 @@ def hod_academics(request):
         'closed_semesters': closed_semesters,
         'curriculum_sem': curriculum_sem,
         'curriculum_students': curriculum_students,
+        'division_students': division_students if curriculum_dept else [],
         'curriculum_subjects': curriculum_subjects,
+        'roll_forward_sources': roll_forward_sources if curriculum_dept else [],
         'curriculum_offerings': curriculum_offerings,
         'all_faculty': all_faculty,
     })
@@ -760,12 +998,118 @@ def toggle_academic_year_status(request, year_id):
     year.is_active = not year.is_active
     year.save(update_fields=['is_active'])
 
+    extra = ''
+    if not year.is_active and not AcademicYear.objects.filter(college=college, is_active=True).exists():
+        _, closed_sems, _ = bulk_update_semester_status(college, mode='close_all')
+        if closed_sems:
+            extra = f' Also closed {closed_sems} active semester(s).'
+
     status_str = "OPEN (Active)" if year.is_active else "CLOSED (Archived)"
-    messages.success(request, f'Academic Year "{year.name}" is now {status_str}.')
+    messages.success(request, f'Academic Year "{year.name}" is now {status_str}.{extra}')
     referer = request.META.get('HTTP_REFERER')
     if referer:
         return redirect(referer)
     return redirect('college_001:admin_academics')
+
+
+@role_required(CollegeAccount.Role.ADMIN)
+def admin_active_semesters(request):
+    """Dedicated College Admin control center to activate/close semesters by class or all branches."""
+    college = get_college()
+    account = request.college_account
+    all_years = list(AcademicYear.objects.filter(college=college).order_by('-is_current', '-starts_on', '-id'))
+    year_id = request.POST.get('year_id') or request.GET.get('year_id')
+    selected_year = (
+        next((y for y in all_years if str(y.id) == str(year_id)), None)
+        if year_id
+        else (next((y for y in all_years if y.is_current and y.is_active), None) or (all_years[0] if all_years else None))
+    )
+
+    departments = list(Department.objects.filter(college=college, is_active=True).order_by('code', 'name'))
+    for dept in departments:
+        ensure_department_semesters(college, dept)
+
+    if request.method == 'POST':
+        if selected_year and not selected_year.is_active:
+            messages.error(request, f'Academic Batch "{selected_year.name}" is closed (read-only).')
+            return redirect(f"{request.path}?year_id={selected_year.id}")
+
+        mode = (request.POST.get('mode') or '').strip()
+        sem_num = request.POST.get('semester_number')
+        dept_filter = request.POST.get('department_id')
+        opened, closed, attached = bulk_update_semester_status(
+            college,
+            mode=mode,
+            semester_number=int(sem_num) if sem_num and sem_num.isdigit() else None,
+            department_id=int(dept_filter) if dept_filter and dept_filter.isdigit() else None,
+        )
+        if mode == 'close_all':
+            messages.success(request, f'Closed {closed} active semester(s). All records remain preserved in read-only history.')
+        elif mode == 'set_single_global':
+            extra = f' Attached {attached} waiting student(s).' if attached else ''
+            scope = 'First Year (FY)' if str(sem_num) in ('1', '2') else 'all branch departments'
+            messages.success(request, f'Semester {sem_num} is now the ONLY active semester ({scope}). All other semesters closed.{extra}')
+        elif mode == 'close_fy':
+            messages.success(request, f'Closed {closed} First Year (FY) semester(s).')
+        elif mode == 'set_fy':
+            extra = f' Attached {attached} waiting FY student(s).' if attached else ''
+            messages.success(request, f'First Year (FY) Semester {sem_num} is now ACTIVE.{extra}')
+        elif mode == 'set_branches':
+            extra = f' Attached {attached} waiting branch student(s).' if attached else ''
+            messages.success(request, f'Semester {sem_num} is now ACTIVE across all branch departments.{extra}')
+        else:
+            extra = f' Attached {attached} waiting division student(s).' if attached else ''
+            messages.success(request, f'Activated {opened} semester(s), closed {closed} previous term(s).{extra}')
+        redir = f"{request.path}?year_id={selected_year.id}" if selected_year else request.path
+        return redirect(redir)
+
+    all_semesters = list(
+        Semester.objects.filter(college=college, program_class__program__department__in=departments)
+        .select_related('program_class__program__department')
+        .order_by('number')
+    )
+    sems_by_dept = {}
+    open_nums_global = set()
+    active_count = 0
+    closed_count = 0
+    for s in all_semesters:
+        dept_obj = s.program_class.program.department
+        sems_by_dept.setdefault(dept_obj.id, {})[s.number] = s
+        if s.is_open:
+            active_count += 1
+            open_nums_global.add(s.number)
+        else:
+            closed_count += 1
+
+    dept_summary = []
+    for dept in departments:
+        d_map = sems_by_dept.get(dept.id, {})
+        open_nums = sorted(num for num, sem_obj in d_map.items() if sem_obj.is_open)
+        dept_summary.append({
+            'department': dept,
+            'open_nums': open_nums,
+            'is_fy': (dept.code or '').upper() == 'FY',
+        })
+
+    waiting_students_count = StudentProfile.objects.filter(
+        account__college=college,
+        account__is_active=True,
+        semester__isnull=True,
+    ).count()
+
+    return render(request, 'shivaji_polytechnic_college/admin/active_semesters.html', {
+        'college': college,
+        'account': account,
+        'role': account.role,
+        'all_years': all_years,
+        'selected_year': selected_year,
+        'open_nums_global': sorted(open_nums_global),
+        'semester_buttons': [1, 2, 3, 4, 5, 6, 7, 8],
+        'dept_summary': dept_summary,
+        'active_count': active_count,
+        'closed_count': closed_count,
+        'waiting_students_count': waiting_students_count,
+    })
 
 
 @college_login_required
@@ -775,28 +1119,26 @@ def toggle_semester_status(request, semester_id):
     account = get_object_or_404(
         CollegeAccount, id=request.session[COLLEGE_SESSION_KEY], college=college, is_active=True
     )
-    if account.role not in (CollegeAccount.Role.ADMIN, CollegeAccount.Role.HOD):
-        raise PermissionDenied('Only Administrators or HODs may open or close semesters.')
+    if account.role != CollegeAccount.Role.ADMIN:
+        raise PermissionDenied('Only College Administrators may open or close semesters.')
 
     semester = get_object_or_404(Semester, id=semester_id, college=college)
     dept = semester.program_class.program.department
 
-    if account.role == CollegeAccount.Role.HOD and account.department_id != dept.id:
-        raise PermissionDenied('You can only manage semesters within your own department.')
-
     with transaction.atomic(using=get_current_database_alias()):
         if not semester.is_open:
-            # Strictly ONE semester can be active in this department at a time. Close all others.
+            # Close sibling semesters in the SAME class only (so FY/SY/TY/LY can run concurrently).
             Semester.objects.filter(
                 college=college,
-                program_class__program__department=dept,
+                program_class=semester.program_class,
             ).update(is_open=False, closed_at=timezone.now())
             semester.is_open = True
             semester.closed_at = None
             semester.save(update_fields=['is_open', 'closed_at'])
-            messages.success(request, f'{semester.name} ({dept.code}) is now OPEN (ACTIVE). All other semesters in {dept.code} are closed.')
+            attached = attach_unassigned_division_students_to_semester(college, dept, semester)
+            extra = f' Attached {attached} waiting division student(s).' if attached else ''
+            messages.success(request, f'{semester.name} ({dept.code}) is now OPEN (ACTIVE).{extra}')
         else:
-            # Closing the semester leaves it closed (all semesters can be closed at the same time).
             semester.is_open = False
             semester.closed_at = timezone.now()
             semester.save(update_fields=['is_open', 'closed_at'])
@@ -805,9 +1147,7 @@ def toggle_semester_status(request, semester_id):
     referer = request.META.get('HTTP_REFERER')
     if referer:
         return redirect(referer)
-    if account.role == CollegeAccount.Role.HOD:
-        return redirect('college_001:hod_academics')
-    return redirect('college_001:admin_academics')
+    return redirect('college_001:admin_active_semesters')
 
 
 @college_login_required
@@ -821,26 +1161,43 @@ def delete_student(request, student_id):
         raise PermissionDenied('Only College Administrators hold authority to delete student records.')
 
     profile = get_object_or_404(
-        StudentProfile.objects.select_related('account', 'department'),
+        StudentProfile.objects.select_related('account', 'department', 'semester', 'academic_year'),
         id=student_id, account__college=college
     )
 
-    if account.role == CollegeAccount.Role.HOD and profile.department_id != account.department_id:
-        raise PermissionDenied('You can only delete students belonging to your own department.')
+    year_id = request.POST.get('academic_year_id')
+    semester_id = request.POST.get('semester_id')
+    target_year = AcademicYear.objects.filter(id=year_id, college=college).first() if year_id and year_id.isdigit() else profile.academic_year
+    target_sem = Semester.objects.filter(id=semester_id, college=college).first() if semester_id and semester_id.isdigit() else profile.semester
+
+    if (target_year and not target_year.is_active) or (target_sem and not target_sem.is_open):
+        messages.error(request, 'This term or academic year is closed (read-only). Past student records cannot be deleted.')
+        referer = request.META.get('HTTP_REFERER')
+        return redirect(referer if referer else 'college_001:admin_academics')
 
     student_name = profile.account.full_name
-    student_account = profile.account
+    # If the student already moved on to another semester/department, only remove them from this term
+    if target_sem and profile.semester_id != target_sem.id:
+        with transaction.atomic(using=get_current_database_alias()):
+            StudentTermEnrollment.objects.filter(
+                student_profile=profile, semester=target_sem,
+                **({'academic_year': target_year} if target_year else {}),
+            ).delete()
+            CourseEnrollment.objects.filter(
+                student_profile=profile, offering__semester=target_sem,
+                **({'offering__academic_year': target_year} if target_year else {}),
+            ).delete()
+        messages.success(request, f'Removed "{student_name}" from {target_sem.name} (active record in {profile.semester.name if profile.semester else "current class"} preserved).')
+    else:
+        student_account = profile.account
+        with transaction.atomic(using=get_current_database_alias()):
+            profile.delete()
+            student_account.delete()
+        messages.success(request, f'Student record for "{student_name}" was successfully deleted.')
 
-    with transaction.atomic(using=get_current_database_alias()):
-        profile.delete()
-        student_account.delete()
-
-    messages.success(request, f'Student record for "{student_name}" was successfully deleted.')
     referer = request.META.get('HTTP_REFERER')
     if referer:
         return redirect(referer)
-    if account.role == CollegeAccount.Role.HOD:
-        return redirect('college_001:hod_academics')
     return redirect('college_001:admin_academics')
 
 
@@ -854,33 +1211,41 @@ def bulk_delete_students(request):
     if account.role != CollegeAccount.Role.ADMIN:
         raise PermissionDenied('Only College Administrators hold authority to delete student records.')
 
+    year_id = request.POST.get('academic_year_id')
     semester_id = request.POST.get('semester_id')
     division_id = request.POST.get('division_id')
-    department_id = account.department_id if account.role == CollegeAccount.Role.HOD else request.POST.get('department_id')
+    department_id = request.POST.get('department_id')
+
+    target_year = AcademicYear.objects.filter(id=year_id, college=college).first() if year_id and year_id.isdigit() else None
+    target_sem = Semester.objects.filter(id=semester_id, college=college).first() if semester_id and semester_id.isdigit() else None
+    if (target_year and not target_year.is_active) or (target_sem and not target_sem.is_open):
+        messages.error(request, 'This term or academic year is closed (read-only). Past student records cannot be deleted.')
+        referer = request.META.get('HTTP_REFERER')
+        return redirect(referer if referer else 'college_001:admin_academics')
 
     queryset = StudentProfile.objects.filter(account__college=college)
-    if department_id:
-        queryset = queryset.filter(department_id=department_id)
-    if semester_id:
-        queryset = queryset.filter(semester_id=semester_id)
-    if division_id:
-        queryset = queryset.filter(division_id=division_id)
+    if department_id and department_id.isdigit():
+        queryset = queryset.filter(department_id=int(department_id))
+    if semester_id and semester_id.isdigit():
+        queryset = queryset.filter(semester_id=int(semester_id))
+    if division_id and division_id.isdigit():
+        queryset = queryset.filter(division_id=int(division_id))
+    elif division_id == 'single':
+        queryset = queryset.filter(division__isnull=True)
 
     count = queryset.count()
     if count == 0:
-        messages.warning(request, 'No matching student records found to delete.')
+        messages.warning(request, 'No matching active student records found to delete.')
     else:
         with transaction.atomic(using=get_current_database_alias()):
             account_ids = list(queryset.values_list('account_id', flat=True))
             queryset.delete()
             CollegeAccount.objects.filter(id__in=account_ids, college=college).delete()
-        messages.success(request, f'Successfully deleted {count} student records from the selected roster.')
+        messages.success(request, f'Successfully deleted {count} student records from the selected active roster.')
 
     referer = request.META.get('HTTP_REFERER')
     if referer:
         return redirect(referer)
-    if account.role == CollegeAccount.Role.HOD:
-        return redirect('college_001:hod_academics')
     return redirect('college_001:admin_academics')
 
 

@@ -20,22 +20,22 @@
 
       <section class="metrics" aria-label="Platform overview">
         <article class="metric">
-          <span class="metric-icon">C</span>
+          <span class="metric-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
           <span class="metric-label">Total colleges</span>
           <strong class="metric-value">{{ college_count }}</strong>
         </article>
         <article class="metric">
-          <span class="metric-icon">P</span>
+          <span class="metric-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
           <span class="metric-label">Ready college portals</span>
           <strong class="metric-value">{{ ready_college_count }}</strong>
         </article>
         <article class="metric">
-          <span class="metric-icon">A</span>
+          <span class="metric-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
           <span class="metric-label">Active super admins</span>
           <strong class="metric-value">{{ super_admin_count }}</strong>
         </article>
         <article class="metric">
-          <span class="metric-icon">S</span>
+          <span class="metric-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
           <span class="metric-label">Open support tickets</span>
           <strong class="metric-value">{{ open_ticket_count }}</strong>
         </article>
@@ -67,7 +67,7 @@
                       <span class="table-primary">{{ college.name }}</span>
                       <span class="table-secondary">College ID <span class="mono">{{ college.college_id }}</span></span>
                     </td>
-                    <td>{{ college.admin_email|default:"Not assigned" }}</td>
+                    <td>{{ college.display_admin_email|default:college.admin_email|default:"Not assigned" }}</td>
                     <td>
                       {% if not college.portal_ready %}
                         <span class="badge badge-warning">Setup required</span>
@@ -89,7 +89,10 @@
                           </button>
                         </form>
                         {% if college.is_active and college.portal_ready %}
-                          <a class="button button-small button-quiet" href="/{{ college.url_slug }}/login/" target="_blank" rel="noopener">Open portal</a>
+                          <form method="post" action="{% url 'super_admin_enter_college' college.pk %}">
+                            {% csrf_token %}
+                            <button class="button button-small" type="submit">Open College Admin &rarr;</button>
+                          </form>
                         {% elif not college.portal_ready %}
                           <a class="button button-small button-quiet" href="{% url 'super_admin_provision' %}?college_id={{ college.college_id|urlencode }}">Complete setup</a>
                         {% endif %}

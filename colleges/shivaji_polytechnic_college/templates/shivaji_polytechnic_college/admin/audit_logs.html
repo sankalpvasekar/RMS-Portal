@@ -1,68 +1,77 @@
 {% extends 'shivaji_polytechnic_college/base.html' %}
-
 {% block content %}
 <div class="workspace-shell">
   <div class="workspace-header">
     <div>
-      <span class="badge">Security & Compliance</span>
+      <p class="eyebrow">Security &amp; Compliance</p>
       <h1>Institutional Audit Logs</h1>
-      <p class="subtitle">Immutable audit trail of policy updates, grades, attendance, and certifications</p>
+      <p class="subtitle">Immutable trail of gradebook policies, attendance records, and certificate actions</p>
     </div>
   </div>
 
   <div class="card">
-    <h2>Gradebook Policy Audits</h2>
+    <div class="card-header">
+      <h2>Gradebook Policy Audits</h2>
+      <span class="cms-pill cms-pill-primary">{{ grade_audits|length }} Records</span>
+    </div>
     {% if grade_audits %}
-      <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-        <thead>
-          <tr style="background: #102A43; color: white; text-align: left;">
-            <th style="padding: 8px;">Date</th>
-            <th style="padding: 8px;">Course</th>
-            <th style="padding: 8px;">Actor</th>
-            <th style="padding: 8px;">Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for ga in grade_audits %}
-            <tr style="border-bottom: 1px solid #E2E8F0;">
-              <td style="padding: 8px;">{{ ga.created_at|date:"Y-m-d H:i" }}</td>
-              <td style="padding: 8px;">{{ ga.offering.title }}</td>
-              <td style="padding: 8px;">{{ ga.actor.full_name }}</td>
-              <td style="padding: 8px;">{{ ga.reason }}</td>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Course</th>
+              <th>Actor</th>
+              <th>Reason</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for ga in grade_audits %}
+              <tr>
+                <td class="tabular-nums">{{ ga.created_at|date:"Y-m-d H:i" }}</td>
+                <td><strong>{{ ga.offering.title }}</strong></td>
+                <td>{{ ga.actor.full_name }}</td>
+                <td>{{ ga.reason }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       <p class="empty-state">No gradebook policy modifications recorded.</p>
     {% endif %}
   </div>
 
   <div class="card">
-    <h2>Certificate Issuance Audits</h2>
+    <div class="card-header">
+      <h2>Certificate Issuance Audits</h2>
+      <span class="cms-pill cms-pill-indigo">{{ cert_audits|length }} Records</span>
+    </div>
     {% if cert_audits %}
-      <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-        <thead>
-          <tr style="background: #102A43; color: white; text-align: left;">
-            <th style="padding: 8px;">Date</th>
-            <th style="padding: 8px;">Certificate ID</th>
-            <th style="padding: 8px;">Action</th>
-            <th style="padding: 8px;">Performed By</th>
-            <th style="padding: 8px;">Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for ca in cert_audits %}
-            <tr style="border-bottom: 1px solid #E2E8F0;">
-              <td style="padding: 8px;">{{ ca.timestamp|date:"Y-m-d H:i" }}</td>
-              <td style="padding: 8px;">{{ ca.certificate.certificate_number }}</td>
-              <td style="padding: 8px;"><span class="badge">{{ ca.action|upper }}</span></td>
-              <td style="padding: 8px;">{{ ca.performed_by.full_name|default:"System" }}</td>
-              <td style="padding: 8px;">{{ ca.reason }}</td>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Certificate ID</th>
+              <th>Action</th>
+              <th>Performed By</th>
+              <th>Reason</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for ca in cert_audits %}
+              <tr>
+                <td class="tabular-nums">{{ ca.timestamp|date:"Y-m-d H:i" }}</td>
+                <td><code>{{ ca.certificate.certificate_number }}</code></td>
+                <td><span class="cms-pill cms-pill-primary">{{ ca.action|upper }}</span></td>
+                <td>{{ ca.performed_by.full_name|default:"System" }}</td>
+                <td>{{ ca.reason }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       <p class="empty-state">No certificate audits recorded.</p>
     {% endif %}

@@ -10,9 +10,11 @@
       <p class="subtitle">{{ student.program_class.name }} &bull; Division {{ student.division.name }} &bull; {{ student.department.name }}</p>
     </div>
     <div class="streak-card {% if streak_data.active_today %}streak-active{% endif %}">
-      <div class="streak-fire">&#x1F525;</div>
+      <div class="streak-fire" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      </div>
       <div>
-        <div class="streak-count">{{ streak_data.current_streak }} Day{% if streak_data.current_streak != 1 %}s{% endif %}</div>
+        <div class="streak-count tabular-nums">{{ streak_data.current_streak }} Day{% if streak_data.current_streak != 1 %}s{% endif %}</div>
         <div class="streak-label">Study Streak (Best: {{ streak_data.max_streak }})</div>
       </div>
     </div>
@@ -57,10 +59,10 @@
                   {% if not goal.is_completed %}
                     <form method="post" action="{% url 'college_001:toggle_goal_complete' goal.pk %}" style="display:inline;">
                       {% csrf_token %}
-                      <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                      <button type="submit" class="btn-sm">Complete</button>
                     </form>
                   {% else %}
-                    <span class="tag-done">&#x2714; Done</span>
+                    <span class="tag-done">Done</span>
                   {% endif %}
                 </li>
               {% endfor %}
@@ -87,7 +89,7 @@
                   </div>
                   <form method="post" action="{% url 'college_001:toggle_task_complete' task.pk %}" style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="btn-sm">&#x2714;</button>
+                    <button type="submit" class="btn-sm">Complete</button>
                   </form>
                 </li>
               {% endfor %}

@@ -1,220 +1,62 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<style>
-  .editorial-dashboard {
-    max-width: 1200px;
-    margin: 0 auto;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: #0f172a;
-  }
-  .editorial-header {
-    border-bottom: 2px solid #0f172a;
-    padding-bottom: 20px;
-    margin-bottom: 32px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .editorial-kicker {
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #64748b;
-    margin: 0 0 6px 0;
-  }
-  .editorial-title {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 0;
-    color: #0f172a;
-  }
-  .editorial-subtitle {
-    margin: 8px 0 0 0;
-    font-size: 14px;
-    color: #475569;
-  }
-  .editorial-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 16px;
-    margin-bottom: 36px;
-  }
-  .metric-tile {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .metric-tile .tile-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #64748b;
-    margin-bottom: 8px;
-  }
-  .metric-tile .tile-value {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: #0f172a;
-    line-height: 1;
-    margin-bottom: 6px;
-  }
-  .metric-tile .tile-sub {
-    font-size: 12px;
-    color: #94a3b8;
-  }
-  .section-label {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .section-label h2 {
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0;
-    color: #0f172a;
-    text-transform: uppercase;
-  }
-  .section-label .line {
-    flex: 1;
-    height: 1px;
-    background: #e2e8f0;
-  }
-  .command-deck {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
-    margin-bottom: 36px;
-  }
-  .command-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 20px;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: all 0.15s ease;
-  }
-  .command-card:hover {
-    border-color: #0f172a;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    transform: translateY(-2px);
-  }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 12px;
-  }
-  .card-icon {
-    font-size: 20px;
-  }
-  .card-tag {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    background: #f1f5f9;
-    color: #475569;
-    border-radius: 4px;
-  }
-  .command-card h3 {
-    margin: 0 0 6px 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: #0f172a;
-  }
-  .command-card p {
-    margin: 0;
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.4;
-  }
-  .card-arrow {
-    margin-top: 14px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #0f172a;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-</style>
-
-<div class="editorial-dashboard">
-  <!-- MASTHEAD -->
-  <header class="editorial-header">
+<div class="workspace-shell">
+  <header class="workspace-header">
     <div>
-      <p class="editorial-kicker">Faculty Teaching Workspace &middot; {{ college.name }}</p>
-      <h1 class="editorial-title">Instructor Dashboard</h1>
-      <p class="editorial-subtitle">Welcome, <strong>{{ account.full_name }}</strong> (ID: {{ account.employee_id }}). Manage curriculum units, Google Drive notes, and assessments.</p>
+      <p class="eyebrow">Faculty Dashboard &middot; {{ college.name }}</p>
+      <h1>Instructor Workspace</h1>
+      <p class="subtitle">Welcome, <strong>{{ account.full_name }}</strong> &middot; ID: <span class="tabular-nums">{{ account.employee_id }}</span></p>
     </div>
     <div>
-      <a href="{% url 'college_001:faculty_courses' %}" class="primary-button" style="padding: 8px 16px; font-size: 13px;">
-        Open Course Builder &rarr;
+      <a href="{% url 'college_001:faculty_courses' %}" class="primary-button">
+        <span>Open Course Builder</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </a>
     </div>
   </header>
 
-  <!-- METRICS -->
-  <div class="editorial-metrics">
-    <div class="metric-tile">
-      <span class="tile-label">Allocated Courses</span>
-      <span class="tile-value">{{ courses }}</span>
-      <span class="tile-sub">Active curriculum assignments</span>
+  <div class="metric-grid">
+    <article>
+      <span>Allocated Courses</span>
+      <strong>{{ courses }}</strong>
+      <small class="help">Active curriculum assignments</small>
+    </article>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Teaching Operations</h2>
+      <span class="cms-pill cms-pill-primary">Faculty Tools</span>
     </div>
-  </div>
+    <div class="academic-grid">
+      <a href="{% url 'college_001:faculty_courses' %}" class="cms-card cms-card-hover" style="border:1.5px solid #fca5a5; border-top:4px solid #9b1c1c; background:linear-gradient(180deg, #fef2f2 0%, #ffffff 34%); text-decoration:none; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="width:40px; height:40px; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#9b1c1c; display:grid; place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            <span class="cms-pill cms-pill-primary">Units &amp; Quizzes</span>
+          </div>
+          <h3 style="margin:0 0 6px 0; font-size:16px;">Course Builder</h3>
+          <p class="help" style="margin:0;">Organize sections, upload lecture materials, and manage timed assessments inside each course.</p>
+        </div>
+        <span class="btn-link">Open Courses &rarr;</span>
+      </a>
 
-  <!-- QUICK ACTIONS -->
-  <div class="section-label">
-    <h2>Teaching Operations</h2>
-    <div class="line"></div>
-  </div>
-
-  <div class="command-deck">
-    <a href="{% url 'college_001:faculty_courses' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📚</span>
-        <span class="card-tag">Units &amp; Topics</span>
-      </div>
-      <h3>Course Builder &amp; Notes</h3>
-      <p>Upload lecture notes, Google Drive resources, PDFs, and manage syllabus modules.</p>
-      <span class="card-arrow">Open Courses &rarr;</span>
-    </a>
-
-    <a href="{% url 'college_001:faculty_quizzes' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📝</span>
-        <span class="card-tag">Exams</span>
-      </div>
-      <h3>Quizzes &amp; Question Bank</h3>
-      <p>Create timed online quizzes, question banks, and automated grading.</p>
-      <span class="card-arrow">Manage Quizzes &rarr;</span>
-    </a>
-
-    <a href="{% url 'college_001:gradebook' %}" class="command-card">
-      <div class="card-top">
-        <span class="card-icon">📑</span>
-        <span class="card-tag">Marks</span>
-      </div>
-      <h3>Gradebook Evaluation</h3>
-      <p>Publish evaluated student marks, continuous assessments, and grade rosters.</p>
-      <span class="card-arrow">View Gradebook &rarr;</span>
-    </a>
+      <a href="{% url 'college_001:gradebook' %}" class="cms-card cms-card-hover" style="border:1.5px solid #6ee7b7; border-top:4px solid #047857; background:linear-gradient(180deg, #ecfdf5 0%, #ffffff 34%); text-decoration:none; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="width:40px; height:40px; border-radius:10px; background:#ecfdf5; border:1px solid #6ee7b7; color:#047857; display:grid; place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
+            <span class="cms-pill cms-pill-success">Marks</span>
+          </div>
+          <h3 style="margin:0 0 6px 0; font-size:16px;">Gradebook Evaluation</h3>
+          <p class="help" style="margin:0;">Publish evaluated student marks, continuous assessments, and course performance rosters.</p>
+        </div>
+        <span class="btn-link">View Gradebook &rarr;</span>
+      </a>
+    </div>
   </div>
 </div>
 {% endblock %}

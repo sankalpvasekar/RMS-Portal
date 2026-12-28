@@ -1,13 +1,23 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<div class="form-shell">
-  <p class="eyebrow">Shivaji Polytechnic College</p>
-  <h1>Add Learning Resource</h1>
-  <p class="help">Learning materials must be hosted in Google Drive. LMS file uploads are disabled.</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="primary-button" type="submit">Save resource</button>
-  </form>
+<div class="workspace-shell" style="max-width:720px;">
+  <div class="workspace-header">
+    <div>
+      <p class="eyebrow">{{ college.name|default:"Institutional LMS" }}</p>
+      <h1>Add Learning Resource</h1>
+      <p class="subtitle">Share Google Drive lecture notes, slide decks, or study materials.</p>
+    </div>
+    <a href="{% url 'college_001:faculty_resources' %}" class="secondary-button">Back</a>
+  </div>
+
+  <div class="form-shell">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div style="padding-top:6px;">
+        <button class="primary-button" type="submit">Save resource</button>
+      </div>
+    </form>
+  </div>
 </div>
 {% endblock %}

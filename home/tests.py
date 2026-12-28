@@ -10,12 +10,15 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connections
 from django.test import Client, SimpleTestCase, TransactionTestCase
 from django.urls import reverse
 
+from home.middleware import _get_cached_college_by_slug
 from home.models import CollegeProvisioningLog, CollegeRegistry, SupportTicket
 from home.services.provisioning import next_college_id, provision_college
+from home.signals import TENANT_SLUG_CACHE_KEY, configure_sqlite_connection
 from config.tenant_context import register_college_database
 
 TENANT_TEST_ALIASES = (
@@ -184,8 +187,10 @@ class CollegeProvisioningTests(TransactionTestCase):
             self.assertFalse(account.must_change_password)
 
             homepage = Client().get(reverse('home'))
-            self.assertContains(homepage, 'Example Technical College')
-            self.assertContains(homepage, f'href="/{registry.url_slug}/login/"')
+            self.assertNotContains(homepage, 'Example Technical College')
+            self.assertNotContains(homepage, 'Active College Workspaces')
+            self.assertContains(homepage, 'href="/login/"')
+            self.assertNotContains(homepage, f'href="/{registry.url_slug}/login/"')
 
             slug = registry.url_slug
             login_response = client.post(f'/{slug}/login/', {
@@ -253,8 +258,10 @@ class CollegeProvisioningTests(TransactionTestCase):
                 new_path,
             )
             homepage = Client().get(reverse('home'))
-            self.assertContains(homepage, new_name)
-            self.assertContains(homepage, f'href="/{college.url_slug}/login/"')
+            self.assertNotContains(homepage, new_name)
+            self.assertNotContains(homepage, 'Active College Workspaces')
+            self.assertContains(homepage, 'href="/login/"')
+            self.assertNotContains(homepage, f'href="/{college.url_slug}/login/"')
             self.assertRedirects(
                 client.post(edit_url, {
                     'name': new_name,
@@ -457,3 +464,323 @@ class LegacyCollegeUrlTests(TransactionTestCase):
 
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response['Location'], '/shivaji-polytechnic-college/login/')
+
+
+class UnifiedLoginAndConcurrencyTests(TransactionTestCase):
+    databases = {'default', 'college_001', *TENANT_TEST_ALIASES}
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
+
+    def test_homepage_single_sign_in_and_dropdownless_login_page(self):
+        CollegeRegistry.objects.create(
+            college_id='001',
+            name='Shivaji Polytechnic College',
+            db_name='college_001.sqlite3',
+            is_active=True,
+        )
+        client = Client()
+
+        homepage = client.get(reverse('home'))
+        self.assertEqual(homepage.status_code, 200)
+        self.assertContains(homepage, 'href="/login/"')
+        self.assertNotContains(homepage, '/super-admin/login/')
+
+        login_page = client.get(reverse('unified_login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertContains(login_page, 'name="identifier"')
+        self.assertContains(login_page, 'name="password"')
+        self.assertNotContains(login_page, 'name="portal"')
+
+    def test_unified_login_routes_central_super_admin_to_super_admin_dashboard(self):
+        User.objects.create_superuser(
+            'unifiedsuper', 'unifiedsuper@example.edu', 'CentralStrongPass123!'
+        )
+        client = Client()
+
+        response = client.post(reverse('unified_login'), {
+            'identifier': 'unifiedsuper',
+            'password': 'CentralStrongPass123!',
+        })
+
+        self.assertRedirects(
+            response,
+            reverse('super_admin_dashboard'),
+            fetch_redirect_response=False,
+        )
+
+    def test_unified_login_routes_automatically_to_exact_college_and_role_without_dropdown(self):
+        from colleges.shivaji_polytechnic_college.models import College, CollegeAccount, Department
+
+        client = Client()
+        with patch('home.services.provisioning.settings.BASE_DIR', TENANT_TEST_ROOT):
+            first = provision_college(
+                college_id='provision_test_a',
+                college_name='Example Technical College',
+                admin_name='Asha Patil',
+                admin_email='first_admin@example.edu',
+                creator_user=None,
+            )
+            second = provision_college(
+                college_id='provision_test_b',
+                college_name='Second Example College',
+                admin_name='Ravi Shinde',
+                admin_email='second_admin@example.edu',
+                creator_user=None,
+            )
+
+            alias_b = TENANT_TEST_ALIASES[1]
+            college_b = College.objects.using(alias_b).get(college_id='provision_test_b')
+            dept_b = Department.objects.using(alias_b).create(
+                college_id=college_b.pk, code='CSE', name='Computer Science'
+            )
+            hod_b = CollegeAccount(
+                college_id=college_b.pk,
+                department_id=dept_b.pk,
+                role=CollegeAccount.Role.HOD,
+                full_name='HOD CSE B',
+                username='hod_b_unique',
+                email='hod_b@example.edu',
+                employee_id='HOD-B-01',
+                is_active=True,
+            )
+            hod_b.set_password('HodPass!123')
+            hod_b.save(using=alias_b)
+
+            # College A admin goes straight to College A without selecting any dropdown
+            admin_resp = client.post(reverse('unified_login'), {
+                'identifier': first['admin_email'],
+                'password': first['temporary_password'],
+            })
+            self.assertRedirects(
+                admin_resp,
+                f'/{first["registry"].url_slug}/password/change/',
+                fetch_redirect_response=False,
+            )
+
+            # HOD of College B goes straight to College B HOD dashboard
+            hod_client = Client()
+            hod_resp = hod_client.post(reverse('unified_login'), {
+                'identifier': 'HOD-B-01',
+                'password': 'HodPass!123',
+            })
+            self.assertRedirects(
+                hod_resp,
+                f'/{second["registry"].url_slug}/dashboard/',
+                fetch_redirect_response=False,
+            )
+            self.assertEqual(hod_client.session['college_001_role'], 'hod')
+            self.assertEqual(hod_client.session['college_tenant_id'], 'provision_test_b')
+
+    def test_tenant_slug_cache_invalidation_and_wal_hook(self):
+        registry = CollegeRegistry.objects.create(
+            college_id='009',
+            name='Cache Probe College',
+            db_name='college_009.sqlite3',
+            is_active=True,
+        )
+        resolved = _get_cached_college_by_slug('cache-probe-college')
+        self.assertIsNotNone(resolved)
+        self.assertEqual(resolved.college_id, '009')
+        self.assertIsNotNone(cache.get(TENANT_SLUG_CACHE_KEY))
+
+        registry.name = 'Cache Probe Institute'
+        registry.save()
+        self.assertIsNone(cache.get(TENANT_SLUG_CACHE_KEY))
+
+        executed_pragmas = []
+
+        class FakeCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def execute(self, sql):
+                executed_pragmas.append(sql)
+
+        class FakeConn:
+            vendor = 'sqlite'
+
+            def __init__(self, name):
+                self.settings_dict = {'NAME': name}
+
+            def cursor(self):
+                return FakeCursor()
+
+        configure_sqlite_connection(None, FakeConn(':memory:'))
+        self.assertEqual(executed_pragmas, [])
+
+        configure_sqlite_connection(None, FakeConn(str(TENANT_TEST_ROOT / 'wal_probe.sqlite3')))
+        self.assertIn('PRAGMA journal_mode=WAL;', executed_pragmas)
+        self.assertIn('PRAGMA synchronous=NORMAL;', executed_pragmas)
+        self.assertIn('PRAGMA busy_timeout=15000;', executed_pragmas)
+        self.assertIn('PRAGMA temp_store=MEMORY;', executed_pragmas)
+
+    def test_super_admin_direct_college_admin_enter_and_exit(self):
+        superuser = User.objects.create_superuser(
+            'rajgarande', 'raj@gmail.com', 'CentralStrongPass123!'
+        )
+        client = Client()
+
+        login_page = client.get(reverse('unified_login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertNotContains(login_page, 'name="portal"')
+
+        unauth_super = client.get(reverse('super_admin_dashboard'))
+        self.assertRedirects(
+            unauth_super,
+            '/login/?next=/super-admin/dashboard/',
+            fetch_redirect_response=True,
+        )
+
+        login_resp = client.post(reverse('unified_login'), {
+            'identifier': 'rajgarande',
+            'password': 'CentralStrongPass123!',
+        })
+        self.assertRedirects(
+            login_resp,
+            reverse('super_admin_dashboard'),
+            fetch_redirect_response=False,
+        )
+
+        with patch('home.services.provisioning.settings.BASE_DIR', TENANT_TEST_ROOT):
+            provisioned = provision_college(
+                college_id='provision_test_a',
+                college_name='Example Technical College',
+                admin_name='College Head Admin',
+                admin_email='head@example.edu',
+                creator_user=superuser,
+            )
+            reg = provisioned['registry']
+            dashboard_list = client.get(reverse('super_admin_dashboard'))
+            self.assertContains(dashboard_list, reverse('super_admin_enter_college', args=[reg.pk]))
+            self.assertContains(dashboard_list, 'Open College Admin')
+
+            enter_resp = client.post(reverse('super_admin_enter_college', args=[reg.pk]))
+            self.assertRedirects(
+                enter_resp,
+                f'/{reg.url_slug}/dashboard/',
+                fetch_redirect_response=False,
+            )
+
+            college_dash = client.get(f'/{reg.url_slug}/dashboard/')
+            self.assertEqual(college_dash.status_code, 200)
+            self.assertContains(college_dash, 'College Admin Dashboard')
+            self.assertContains(college_dash, '/super-admin/exit-college/')
+
+            exit_resp = client.get(reverse('super_admin_exit_college'))
+            self.assertRedirects(
+                exit_resp,
+                reverse('super_admin_dashboard'),
+                fetch_redirect_response=False,
+            )
+            blocked_after_exit = client.get(f'/{reg.url_slug}/dashboard/')
+            self.assertRedirects(
+                blocked_after_exit,
+                f'/{reg.url_slug}/login/',
+                fetch_redirect_response=False,
+            )
+
+    def test_stale_deleted_account_session_clears_and_redirects_cleanly(self):
+        CollegeRegistry.objects.create(
+            college_id='001',
+            name='Shivaji Polytechnic College',
+            db_name='college_001.sqlite3',
+            is_active=True,
+            is_provisioned=True,
+        )
+        from colleges.shivaji_polytechnic_college.models import College, CollegeAccount
+
+        college = College.objects.using('college_001').create(
+            college_id='001',
+            name='Shivaji Polytechnic College',
+            is_active=True,
+        )
+        temp_admin = CollegeAccount(
+            college=college,
+            role=CollegeAccount.Role.ADMIN,
+            full_name='Stale Temp Admin',
+            username='staletempadmin',
+            email='staletemp@example.edu',
+            is_active=True,
+        )
+        temp_admin.set_password('TempPass123!')
+        temp_admin.save(using='college_001')
+
+        client = Client()
+        login_resp = client.post(reverse('unified_login'), {
+            'identifier': 'staletempadmin',
+            'password': 'TempPass123!',
+        })
+        self.assertRedirects(login_resp, '/shivaji-polytechnic-college/dashboard/', fetch_redirect_response=False)
+
+        temp_admin.delete(using='college_001')
+
+        dash_resp = client.get('/shivaji-polytechnic-college/dashboard/')
+        self.assertRedirects(dash_resp, '/shivaji-polytechnic-college/login/', fetch_redirect_response=False)
+        self.assertNotIn('college_001_account_id', client.session)
+
+        unified_resp = client.get(reverse('unified_login'))
+        self.assertEqual(unified_resp.status_code, 200)
+
+        legacy_login_get = client.get('/shivaji-polytechnic-college/login/')
+        self.assertRedirects(legacy_login_get, '/login/', fetch_redirect_response=False)
+
+    def test_collision_disambiguation_shows_only_matching_colleges(self):
+        from colleges.shivaji_polytechnic_college.models import College, CollegeAccount
+
+        client = Client()
+        with patch('home.services.provisioning.settings.BASE_DIR', TENANT_TEST_ROOT):
+            first = provision_college(
+                college_id='provision_test_a',
+                college_name='Example Technical College',
+                admin_name='Asha Patil',
+                admin_email='first_admin@example.edu',
+                creator_user=None,
+            )
+            second = provision_college(
+                college_id='provision_test_b',
+                college_name='Second Example College',
+                admin_name='Ravi Shinde',
+                admin_email='second_admin@example.edu',
+                creator_user=None,
+            )
+            for alias, cid in (
+                (TENANT_TEST_ALIASES[0], 'provision_test_a'),
+                (TENANT_TEST_ALIASES[1], 'provision_test_b'),
+            ):
+                col = College.objects.using(alias).get(college_id=cid)
+                acc = CollegeAccount(
+                    college_id=col.pk,
+                    role=CollegeAccount.Role.HOD,
+                    full_name=f'Shared HOD {cid}',
+                    username='shared_hod',
+                    is_active=True,
+                )
+                acc.set_password('SamePass123!')
+                acc.save(using=alias)
+
+            resp = client.post(reverse('unified_login'), {
+                'identifier': 'shared_hod',
+                'password': 'SamePass123!',
+            })
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'Example Technical College')
+            self.assertContains(resp, 'Second Example College')
+
+            choose_resp = client.post(reverse('unified_login'), {
+                'action': 'choose_college',
+                'college_id': 'provision_test_b',
+            })
+            self.assertRedirects(
+                choose_resp,
+                f'/{second["registry"].url_slug}/dashboard/',
+                fetch_redirect_response=False,
+            )

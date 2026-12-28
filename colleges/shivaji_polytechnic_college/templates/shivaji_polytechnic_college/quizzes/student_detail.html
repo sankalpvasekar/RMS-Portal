@@ -1,34 +1,115 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>{{ quiz.title }}</h1>
-<section class="form-shell">
-  <h2>Instructions</h2>{{ quiz.instructions|linebreaks }}
-  {% if quiz.monitoring == 'tab_switch' %}<p class="notice">Tab visibility changes are recorded as monitoring events. They are not automatic findings of misconduct.</p>{% endif %}
-  <dl class="quiz-facts">
-    <dt>Available</dt><dd>{{ quiz.starts_at }} – {{ closing_at }}</dd>
-    <dt>Time limit</dt><dd>{{ quiz.duration_minutes }} minutes</dd>
-    <dt>Attempts</dt><dd>{% if quiz.attempt_limit %}{{ quiz.attempt_limit }}{% else %}Unlimited{% endif %}</dd>
-    <dt>Navigation</dt><dd>{{ quiz.get_navigation_display }}</dd>
-  </dl>
-  {% if result %}
-    <p class="status published">Result published: {{ result.earned_points }} / {{ result.possible_points }}</p>
-    <a class="secondary-button" href="{% url 'college_001:student_quiz_results' quiz.id %}">View result</a>
-  {% elif has_published_result %}
-    <p>A result has been finalized. Result details are currently hidden by faculty.</p>
-  {% elif attempt and attempt.state == 'in_progress' %}
-    <a class="primary-button" href="{% url 'college_001:quiz_attempt' attempt.id %}">Continue attempt</a>
-  {% elif attempt and attempt.state != 'in_progress' %}
-    <p>Your latest attempt is submitted. The result will appear when it is published.</p>
-    {% if quiz.show_attempt_history %}<a class="secondary-button" href="{% url 'college_001:student_quiz_results' quiz.id %}">Attempt history</a>{% endif %}
-    {% if quiz.status == 'archived' %}<p>This quiz is archived and no further attempts are available.</p>
-    {% elif quiz.password_hash %}
-    <form method="post">{% csrf_token %}<label for="password">Quiz password</label><input id="password" name="password" type="password"><button class="primary-button" type="submit" onclick="return confirm('Starting begins the server-timed attempt. Continue?')">Start eligible retake</button></form>
-    {% else %}
-    <form method="post">{% csrf_token %}<button class="primary-button" type="submit" onclick="return confirm('Starting begins the server-timed attempt. Continue?')">Start eligible retake</button></form>
+<div style="max-width: 880px; margin: 0 auto; padding: 16px 0 48px 0;">
+  <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+    <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: #fdf2f8; border: 1.5px solid #ec4899; font-size: 20px;">📋</span>
+    <div>
+      <p style="margin: 0; font-size: 12px; font-weight: 700; color: #0284c7;">{{ quiz.course_offering.code }} &middot; {{ quiz.course_offering.title }}</p>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #0f172a;">{{ quiz.title }}</h1>
+    </div>
+  </div>
+
+  <!-- Moodle-style Open/Close Info Box -->
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13.5px; color: #334155; line-height: 1.7;">
+    <div><strong>Opened:</strong> {{ quiz.starts_at|date:"l, j F Y, g:i A" }}</div>
+    <div><strong>Closed:</strong> {{ closing_at|date:"l, j F Y, g:i A" }}</div>
+  </div>
+
+  <!-- Quiz Facts & Instructions -->
+  <div style="font-size: 13.5px; color: #334155; line-height: 1.75; margin-bottom: 20px;">
+    {% if quiz.instructions %}
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px;">
+        <strong style="display: block; margin-bottom: 6px; color: #0f172a;">Examination Instructions</strong>
+        {{ quiz.instructions|linebreaks }}
+      </div>
     {% endif %}
-  {% else %}
-    {% if quiz.password_hash %}<form method="post">{% csrf_token %}<label for="password">Quiz password</label><input id="password" name="password" type="password" required><button class="primary-button" type="submit" onclick="return confirm('Starting begins the server-timed attempt. Continue?')">Start quiz</button></form>
-    {% else %}<form method="post">{% csrf_token %}<button class="primary-button" type="submit" onclick="return confirm('Starting begins the server-timed attempt. Continue?')">Start quiz</button></form>{% endif %}
+    <div><strong>Attempts allowed:</strong> {% if quiz.attempt_limit %}{{ quiz.attempt_limit }}{% else %}Unlimited{% endif %} &nbsp;&middot;&nbsp; <strong>Attempts remaining:</strong> {% if attempts_remaining is not None %}{{ attempts_remaining }}{% else %}Unlimited{% endif %}</div>
+    <div><strong>Time limit:</strong> {{ quiz.duration_minutes }} mins &nbsp;&middot;&nbsp; <strong>Total Questions:</strong> {{ total_questions }} &nbsp;&middot;&nbsp; <strong>Maximum Marks:</strong> {{ max_marks }} &nbsp;&middot;&nbsp; <strong>Passing Marks:</strong> {{ passing_marks }} ({{ quiz.passing_percentage }}%)</div>
+    {% if quiz.monitoring == 'tab_switch' %}
+      <p style="margin-top: 8px; padding: 8px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 12.5px; color: #92400e;">Tab visibility changes are logged during this examination.</p>
+    {% endif %}
+  </div>
+
+  <!-- Your Attempts Summary Box (Moodle Style) -->
+  {% if attempts %}
+  <h2 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 22px 0 12px 0;">Your attempts</h2>
+  {% for att in attempts %}
+    <div style="max-width: 440px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; margin-bottom: 16px; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.04);">
+      <div style="background: #f8fafc; padding: 10px 16px; font-size: 16px; font-weight: 800; color: #0f172a; border-bottom: 1px solid #e2e8f0;">
+        Attempt {{ att.attempt_number }}
+      </div>
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <tr style="background: #f1f5f9;">
+          <td style="padding: 8px 14px; font-weight: 700; width: 35%; text-align: right; color: #334155;">Status</td>
+          <td style="padding: 8px 14px; color: #0f172a;">{% if att.state == 'in_progress' %}In progress{% else %}Finished{% if att.auto_submitted %} (Auto-submitted){% endif %}{% endif %}</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 14px; font-weight: 700; text-align: right; color: #334155;">Started</td>
+          <td style="padding: 8px 14px; color: #0f172a;">{{ att.started_at|date:"l, j F Y, g:i A" }}</td>
+        </tr>
+        {% if att.submitted_at %}
+        <tr style="background: #f1f5f9;">
+          <td style="padding: 8px 14px; font-weight: 700; text-align: right; color: #334155;">Completed</td>
+          <td style="padding: 8px 14px; color: #0f172a;">{{ att.submitted_at|date:"l, j F Y, g:i A" }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td style="padding: 8px 14px; font-weight: 700; text-align: right; color: #334155;">Duration</td>
+          <td style="padding: 8px 14px; color: #0f172a;">{{ att.duration_display }}</td>
+        </tr>
+        {% if perm.show_scores and att.state != 'in_progress' %}
+        <tr style="background: #f1f5f9;">
+          <td style="padding: 8px 14px; font-weight: 700; text-align: right; color: #334155;">Grade</td>
+          <td style="padding: 8px 14px; font-weight: 800; color: #047857;">{{ att.earned_points }} / {{ att.possible_points }}</td>
+        </tr>
+        {% endif %}
+      </table>
+      <div style="padding: 10px 14px; border-top: 1px solid #e2e8f0; background: #ffffff; font-size: 13px;">
+        {% if att.state == 'in_progress' %}
+          <a class="primary-button" href="{% url 'college_001:quiz_attempt' att.id %}" style="padding: 6px 14px; font-size: 12.5px;">Continue attempt &rarr;</a>
+        {% elif perm.can_review %}
+          <a href="{% url 'college_001:student_quiz_results' quiz.id %}" style="color: #0284c7; font-weight: 700; text-decoration: none;">Review attempt &rarr;</a>
+        {% elif result %}
+          <a href="{% url 'college_001:student_quiz_results' quiz.id %}" style="color: #0284c7; font-weight: 700; text-decoration: none;">View result &rarr;</a>
+        {% elif quiz.review_visibility == 'after_close' %}
+          <span style="color: #64748b;">Review available after quiz closes</span>
+        {% else %}
+          <span style="color: #64748b;">Review not permitted</span>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
   {% endif %}
-</section>
+
+  <!-- Start / Resume / Action Footer -->
+  <div style="margin-top: 22px;">
+    {% if attempt and attempt.state == 'in_progress' %}
+      <a class="primary-button" href="{% url 'college_001:quiz_attempt' attempt.id %}">Continue attempt</a>
+    {% elif result and attempts_remaining == 0 %}
+      <p style="font-size: 13.5px; color: #475569; margin-bottom: 14px;">No more attempts are allowed.</p>
+    {% elif quiz.status == 'archived' %}
+      <p style="font-size: 13.5px; color: #475569;">This quiz is archived and no further attempts are available.</p>
+    {% elif now < quiz.starts_at %}
+      <p style="font-size: 13.5px; color: #0284c7;">This quiz will open on {{ quiz.starts_at|date:"l, j F Y, g:i A" }}.</p>
+    {% elif now >= closing_at %}
+      <p style="font-size: 13.5px; color: #dc2626;">No more attempts are allowed. The closing time has passed.</p>
+    {% else %}
+      <form method="post" style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        {% csrf_token %}
+        {% if quiz.password_hash %}
+          <input id="password" name="password" type="password" required placeholder="Quiz password" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        {% endif %}
+        <button class="primary-button" type="submit" onclick="return confirm('Once you start this quiz, the examination timer will begin. Your attempt will automatically submit when your individual time limit or the quiz closing time is reached. Start now?')">
+          {% if attempt %}Start eligible retake{% else %}Start quiz{% endif %}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div style="margin-top: 24px; text-align: center;">
+    <a href="{% url 'college_001:student_course' quiz.course_offering_id %}" style="display: inline-block; background: #cbd5e1; color: #0f172a; font-weight: 700; font-size: 13px; padding: 9px 18px; border-radius: 6px; text-decoration: none;">
+      Back to the course
+    </a>
+  </div>
+</div>
 {% endblock %}

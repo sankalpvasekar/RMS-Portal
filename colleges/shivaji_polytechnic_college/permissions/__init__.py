@@ -17,7 +17,14 @@ def _session_matches_tenant(request):
     return tenant_id == '001' and session_tenant_id is None
 
 
+def _clear_tenant_session(request):
+    for key in (COLLEGE_SESSION_KEY, COLLEGE_ROLE_KEY, 'college_tenant_id', 'super_admin_portal_mode'):
+        request.session.pop(key, None)
+
+
 def _must_change_password(request, account):
+    if request.session.get('super_admin_portal_mode') and getattr(request.user, 'is_superuser', False):
+        return False
     return (
         account.must_change_password
         and getattr(request.resolver_match, 'url_name', None)
@@ -25,23 +32,33 @@ def _must_change_password(request, account):
     )
 
 
-def college_login_required(view):
-    @wraps(view)
-    def wrapped(request, *args, **kwargs):
-        if not request.session.get(COLLEGE_SESSION_KEY):
-            return redirect('college_001:college_login')
-        if not _session_matches_tenant(request):
-            request.session.flush()
-            return redirect('college_001:college_login')
-        account = get_object_or_404(
-            CollegeAccount.objects.select_related('college', 'department'),
+def _resolve_tenant_account(request):
+    if not request.session.get(COLLEGE_SESSION_KEY):
+        return None
+    if not _session_matches_tenant(request):
+        _clear_tenant_session(request)
+        return None
+    account = (
+        CollegeAccount.objects.select_related('college', 'department')
+        .filter(
             id=request.session[COLLEGE_SESSION_KEY],
             college__college_id=get_current_college_id(),
             college__is_active=True,
             is_active=True,
         )
-        if request.session.get(COLLEGE_ROLE_KEY) != account.role:
-            request.session.flush()
+        .first()
+    )
+    if account is None or request.session.get(COLLEGE_ROLE_KEY) != account.role:
+        _clear_tenant_session(request)
+        return None
+    return account
+
+
+def college_login_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        account = _resolve_tenant_account(request)
+        if account is None:
             return redirect('college_001:college_login')
         if _must_change_password(request, account):
             return redirect('college_001:password_change')
@@ -55,20 +72,8 @@ def role_required(*allowed_roles):
     def decorator(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
-            if not request.session.get(COLLEGE_SESSION_KEY):
-                return redirect('college_001:college_login')
-            if not _session_matches_tenant(request):
-                request.session.flush()
-                return redirect('college_001:college_login')
-            account = get_object_or_404(
-                CollegeAccount.objects.select_related('college', 'department'),
-                id=request.session[COLLEGE_SESSION_KEY],
-                college__college_id=get_current_college_id(),
-                college__is_active=True,
-                is_active=True,
-            )
-            if request.session.get(COLLEGE_ROLE_KEY) != account.role:
-                request.session.flush()
+            account = _resolve_tenant_account(request)
+            if account is None:
                 return redirect('college_001:college_login')
             if _must_change_password(request, account):
                 return redirect('college_001:password_change')

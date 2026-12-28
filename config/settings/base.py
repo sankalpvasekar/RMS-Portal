@@ -77,7 +77,17 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'colleges' / 'shivaji_polytechnic_college' / 'static']
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Caching & Concurrent Session Storage
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'rise-lms-cache',
+    }
+}
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
+
 # Security Hardening
+LOGIN_URL = '/login/'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 28800  # 8 hours
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True

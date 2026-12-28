@@ -1,9 +1,9 @@
-const CACHE_NAME = 'spc-lms-static-v1';
+const CACHE_NAME = 'spc-lms-static-v3';
 const STATIC_ASSETS = [
-  '/static/shivaji_polytechnic_college/css/theme.css',
-  '/static/shivaji_polytechnic_college/css/workspace.css',
-  '/static/shivaji_polytechnic_college/css/assignments.css',
-  '/static/shivaji_polytechnic_college/css/learning-analytics.css',
+  '/static/shivaji_polytechnic_college/css/theme.css?v=20261219c',
+  '/static/shivaji_polytechnic_college/css/workspace.css?v=20261219c',
+  '/static/shivaji_polytechnic_college/css/assignments.css?v=20261219c',
+  '/static/shivaji_polytechnic_college/css/learning-analytics.css?v=20261219c',
   '/shivaji-polytechnic-college/offline/'
 ];
 

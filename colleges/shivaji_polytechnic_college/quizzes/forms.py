@@ -2,9 +2,9 @@ from django import forms
 from django.db.models import Q
 
 from ..models import (
-    CourseEnrollment, CourseOffering, Division, FacultyCourseAssignment,
-    QuestionBankQuestion, Quiz, QuizExtension, QuizRetakeGrant,
-    StudentProfile, Subject, Topic, Unit,
+    CollegeAccount, CourseEnrollment, CourseOffering, Division,
+    FacultyCourseAssignment, QuestionBankQuestion, Quiz, QuizExtension,
+    QuizRetakeGrant, StudentProfile, Subject, Topic, Unit,
 )
 
 
@@ -34,8 +34,9 @@ class QuestionBankForm(forms.ModelForm):
     class Meta:
         model = QuestionBankQuestion
         fields = (
-            'subject', 'unit', 'topic', 'question_type', 'prompt',
-            'explanation', 'case_sensitive',
+            'subject', 'unit', 'topic', 'question_type', 'difficulty',
+            'default_marks', 'negative_marks', 'allow_partial_credit',
+            'prompt', 'image', 'explanation', 'case_sensitive',
         )
         widgets = {'prompt': forms.Textarea(attrs={'rows': 4})}
 
@@ -47,6 +48,12 @@ class QuestionBankForm(forms.ModelForm):
     def __init__(self, *args, faculty, college, **kwargs):
         self.faculty, self.college = faculty, college
         super().__init__(*args, **kwargs)
+        for opt_field in (
+            'difficulty', 'default_marks', 'negative_marks',
+            'allow_partial_credit', 'image',
+        ):
+            if opt_field in self.fields:
+                self.fields[opt_field].required = False
         offerings = assigned_offerings(faculty, college)
         subject_ids = offerings.exclude(subject__isnull=True).values_list('subject_id', flat=True)
         self.fields['subject'].queryset = Subject.objects.filter(
@@ -65,6 +72,12 @@ class QuestionBankForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if not cleaned.get('difficulty'):
+            cleaned['difficulty'] = QuestionBankQuestion.Difficulty.MEDIUM
+        if cleaned.get('default_marks') in (None, ''):
+            cleaned['default_marks'] = 1
+        if cleaned.get('negative_marks') in (None, ''):
+            cleaned['negative_marks'] = 0
         question_type = cleaned.get('question_type')
         options = [line.strip() for line in cleaned.get('options_text', '').splitlines() if line.strip()]
         correct_raw = cleaned.get('correct_option_numbers', '')
@@ -100,7 +113,7 @@ class QuestionBankForm(forms.ModelForm):
             cleaned['parsed_options'] = []
             cleaned['parsed_correct'] = []
             cleaned['accepted_answers'] = accepted
-        elif question_type == QuestionBankQuestion.Type.SHORT:
+        elif question_type in (QuestionBankQuestion.Type.SHORT, QuestionBankQuestion.Type.DESCRIPTIVE):
             cleaned['parsed_options'] = []
             cleaned['parsed_correct'] = []
             cleaned['accepted_answers'] = []
@@ -130,27 +143,48 @@ class QuizForm(forms.ModelForm):
     class Meta:
         model = Quiz
         fields = (
-            'course_offering', 'unit', 'topic', 'title', 'instructions', 'status',
-            'starts_at', 'ends_at', 'duration_minutes', 'attempt_limit',
-            'score_mode', 'shuffle_questions', 'shuffle_options', 'navigation',
-            'review_visibility', 'show_attempt_history', 'monitoring',
-            'selection_mode', 'random_question_count',
+            'course_offering', 'unit', 'topic', 'title', 'description',
+            'instructions', 'category', 'status', 'starts_at', 'ends_at',
+            'duration_minutes', 'attempt_limit', 'score_mode', 'default_marks',
+            'passing_percentage', 'negative_marking_enabled',
+            'late_submission_policy', 'shuffle_questions', 'shuffle_options',
+            'questions_per_page', 'navigation', 'review_visibility',
+            'review_opens_at', 'review_closes_at', 'show_attempt_history',
+            'monitoring', 'tab_switch_limit', 'selection_mode',
+            'random_question_count',
         )
         widgets = {
+            'description': forms.Textarea(attrs={'rows': 2}),
             'instructions': forms.Textarea(attrs={'rows': 4}),
             'starts_at': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
             'ends_at': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+            'review_opens_at': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+            'review_closes_at': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
         }
 
     def _post_clean(self):
         self.instance.college = self.college
-        self.instance.faculty_owner = self.faculty
+        if not self.instance.pk or not self.instance.faculty_owner_id:
+            self.instance.faculty_owner = self.faculty
         super()._post_clean()
 
     def __init__(self, *args, faculty, college, **kwargs):
         self.faculty, self.college = faculty, college
         super().__init__(*args, **kwargs)
-        offerings = assigned_offerings(faculty, college)
+        for opt_field in (
+            'description', 'category', 'default_marks', 'passing_percentage',
+            'negative_marking_enabled', 'late_submission_policy',
+            'questions_per_page', 'review_opens_at', 'review_closes_at',
+            'tab_switch_limit',
+        ):
+            if opt_field in self.fields:
+                self.fields[opt_field].required = False
+        if self.faculty.role in (CollegeAccount.Role.ADMIN, CollegeAccount.Role.HOD):
+            offerings = CourseOffering.objects.filter(college=college, is_active=True)
+            if self.faculty.role == CollegeAccount.Role.HOD:
+                offerings = offerings.filter(department_id=self.faculty.department_id)
+        else:
+            offerings = assigned_offerings(faculty, college)
         self.fields['course_offering'].queryset = offerings
         offering_id = (
             self.data.get('course_offering') or
@@ -159,8 +193,9 @@ class QuizForm(forms.ModelForm):
         offering = offerings.filter(id=offering_id).first() if offering_id else None
         self.fields['unit'].queryset = Unit.objects.filter(offering=offering) if offering else Unit.objects.none()
         self.fields['topic'].queryset = Topic.objects.filter(unit__offering=offering) if offering else Topic.objects.none()
+        owner_acc = self.instance.faculty_owner if (self.instance.pk and self.instance.faculty_owner_id) else faculty
         bank = QuestionBankQuestion.objects.filter(
-            owner=faculty, college=college, is_archived=False,
+            owner=owner_acc, college=college, is_archived=False,
         )
         if offering:
             bank = bank.filter(subject_id=offering.subject_id)
@@ -180,6 +215,17 @@ class QuizForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        defaults = {
+            'category': Quiz.Category.UNIT_TEST,
+            'default_marks': 1,
+            'passing_percentage': 40,
+            'late_submission_policy': Quiz.LatePolicy.AUTO_SUBMIT,
+            'questions_per_page': 1,
+            'tab_switch_limit': 0,
+        }
+        for key, fallback in defaults.items():
+            if cleaned.get(key) in (None, ''):
+                cleaned[key] = fallback
         offering = cleaned.get('course_offering')
         unit, topic = cleaned.get('unit'), cleaned.get('topic')
         if unit and offering and unit.offering_id != offering.id:
@@ -189,8 +235,13 @@ class QuizForm(forms.ModelForm):
         if cleaned.get('starts_at') and cleaned.get('ends_at'):
             if cleaned['ends_at'] <= cleaned['starts_at']:
                 self.add_error('ends_at', 'Close time must follow the start time.')
+        preserve_manual = bool(
+            self.data.get('settings_only') == '1'
+            or (self.instance.pk and 'manual_questions' not in self.data)
+        )
+        cleaned['preserve_manual_questions'] = preserve_manual
         if cleaned.get('selection_mode') == Quiz.Selection.MANUAL:
-            if not cleaned.get('manual_questions'):
+            if not preserve_manual and not cleaned.get('manual_questions'):
                 self.add_error('manual_questions', 'Select at least one private bank question.')
         else:
             distribution = []

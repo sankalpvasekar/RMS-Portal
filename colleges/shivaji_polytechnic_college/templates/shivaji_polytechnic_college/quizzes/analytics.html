@@ -1,32 +1,186 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Live assessment data</p><h1>Quiz analytics · {{ quiz.title }}</h1></div>
-  <div class="inline-actions"><a class="secondary-button" href="?format=xlsx">Export Excel</a><a class="secondary-button" href="?format=pdf">Export PDF</a></div>
-</header>
-<div class="metric-grid">
-  <article><span>Enrolled learners</span><strong>{{ rows|length }}</strong></article>
-  <article><span>Submissions</span><strong>{{ quiz.attempts.count }}</strong></article>
-  <article><span>Published marks</span><strong>{{ quiz.published_results.count }}</strong></article>
+<div style="max-width: 1260px; margin: 0 auto; padding: 10px 0 48px 0;">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 22px;">
+    <div>
+      <p style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin: 0 0 4px 0;">
+        Live Monitoring, Cohort Roster &amp; Analytics &middot; {{ quiz.course_offering.code }}
+      </p>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #0f172a;">{{ quiz.title }}</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a class="secondary-button" href="{% url 'college_001:course_builder' quiz.course_offering_id %}">&larr; Course Builder</a>
+      <a class="secondary-button" href="{% url 'college_001:quiz_questions_manage' quiz.id %}">➕ Questions &amp; Excel</a>
+      <a class="primary-button" href="?format=attempted_xlsx&division_id={{ selected_division }}&q={{ search_q }}" style="background: #047857; border-color: #047857;">⬇ Attempted Excel (.xlsx)</a>
+      <a class="secondary-button" href="?format=attempted_csv&division_id={{ selected_division }}&q={{ search_q }}">⬇ Attempted CSV</a>
+      <a class="secondary-button" href="?format=unattempted_xlsx&division_id={{ selected_division }}&q={{ search_q }}">⬇ Unattempted Excel</a>
+      <a class="secondary-button" href="?format=xlsx">📊 Full Analytics (.xlsx)</a>
+      <a class="secondary-button" href="?format=pdf">📄 PDF</a>
+    </div>
+  </header>
+
+  <!-- Cohort Summary Metrics -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 22px;">
+    <div style="background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Assigned (Sem)</div>
+      <div style="font-size: 24px; font-weight: 900; color: #0f172a;">{{ roster.counts.total }}</div>
+    </div>
+    <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #166534; text-transform: uppercase;">Attempted</div>
+      <div style="font-size: 24px; font-weight: 900; color: #15803d;">{{ roster.counts.attempted }}</div>
+    </div>
+    <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #991b1b; text-transform: uppercase;">Unattempted</div>
+      <div style="font-size: 24px; font-weight: 900; color: #dc2626;">{{ roster.counts.unattempted }}</div>
+    </div>
+    <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #b45309; text-transform: uppercase;">In Progress</div>
+      <div style="font-size: 24px; font-weight: 900; color: #d97706;">{{ roster.counts.in_progress }}</div>
+    </div>
+    <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">Avg Marks</div>
+      <div style="font-size: 24px; font-weight: 900; color: #1e40af;">{{ roster.counts.avg_marks }}</div>
+    </div>
+    <div style="background: #faf5ff; border: 1.5px solid #d8b4fe; border-radius: 8px; padding: 14px;">
+      <div style="font-size: 10.5px; font-weight: 800; color: #6d28d9; text-transform: uppercase;">High / Low</div>
+      <div style="font-size: 18px; font-weight: 900; color: #5b21b6; margin-top: 4px;">{{ roster.counts.highest_marks }} / {{ roster.counts.lowest_marks }}</div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
+    <select name="division_id" style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+      <option value="">All Divisions</option>
+      {% for div in divisions %}
+        <option value="{{ div.id }}" {% if selected_division == div.id|stringformat:"s" %}selected{% endif %}>{{ div.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ search_q }}" placeholder="Search Roll No. or Student Name..." style="flex: 1; min-width: 220px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+    <button type="submit" class="primary-button" style="padding: 7px 14px; font-size: 12.5px;">Filter</button>
+  </form>
+
+  <!-- Attempted vs Unattempted Tabs -->
+  <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+    <button type="button" onclick="showRosterTab('attempted')" id="btn-attempted" class="primary-button" style="font-size: 13px;">✓ Attempted Students ({{ roster.attempted_rows|length }})</button>
+    <button type="button" onclick="showRosterTab('unattempted')" id="btn-unattempted" class="secondary-button" style="font-size: 13px;">⏳ Unattempted Students ({{ roster.unattempted_rows|length }})</button>
+  </div>
+
+  <!-- TAB 1: ATTEMPTED STUDENTS -->
+  <div id="tab-attempted" style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow-x: auto; margin-bottom: 28px;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+      <thead style="background: #f8fafc; border-bottom: 2px solid #cbd5e1;">
+        <tr>
+          <th style="padding: 10px 12px; text-align: left;">Roll No.</th>
+          <th style="padding: 10px 12px; text-align: left;">Student Name</th>
+          <th style="padding: 10px 12px; text-align: left;">Division</th>
+          <th style="padding: 10px 12px; text-align: center;">Attempt</th>
+          <th style="padding: 10px 12px; text-align: center;">Answered</th>
+          <th style="padding: 10px 12px; text-align: left;">Marks</th>
+          <th style="padding: 10px 12px; text-align: center;">Result</th>
+          <th style="padding: 10px 12px; text-align: left;">Status</th>
+          <th style="padding: 10px 12px; text-align: left;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in roster.attempted_rows %}
+          <tr style="border-top: 1px solid #f1f5f9;">
+            <td style="padding: 9px 12px; font-weight: 800;">{{ row.roll_number }}</td>
+            <td style="padding: 9px 12px; font-weight: 600;">{{ row.student_name }}</td>
+            <td style="padding: 9px 12px;">{{ row.division }}</td>
+            <td style="padding: 9px 12px; text-align: center;">#{{ row.attempts_count }}</td>
+            <td style="padding: 9px 12px; text-align: center;">{{ row.answered_count }} / {{ row.total_questions }}</td>
+            <td style="padding: 9px 12px; font-weight: 800; color: #047857;">
+              {% if row.earned_points is not None %}{{ row.earned_points }} / {{ row.possible_points }} ({{ row.percentage }}%){% else %}Live ({{ row.remaining_seconds }}s left){% endif %}
+            </td>
+            <td style="padding: 9px 12px; text-align: center;">
+              {% if row.percentage is not None %}
+                {% if row.passed %}
+                  <span style="background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 800;">Pass</span>
+                {% else %}
+                  <span style="background: #fee2e2; color: #dc2626; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 800;">Fail</span>
+                {% endif %}
+              {% else %}-{% endif %}
+            </td>
+            <td style="padding: 9px 12px;">
+              <span style="padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; {% if row.status_label == 'In Progress' %}background: #fef3c7; color: #92400e;{% elif row.status_label == 'Pending Evaluation' %}background: #e0f2fe; color: #0369a1;{% else %}background: #dcfce7; color: #166534;{% endif %}">
+                {{ row.status_label }}
+              </span>
+            </td>
+            <td style="padding: 9px 12px;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <a href="{% url 'college_001:faculty_attempt_review' quiz.id row.attempt.id %}" class="secondary-button" style="padding: 3px 8px; font-size: 11px;">View / Adjust</a>
+                {% if row.status_label == 'In Progress' %}
+                <form method="post" style="display: inline-flex; gap: 4px; margin: 0;">
+                  {% csrf_token %}<input type="hidden" name="action" value="extra_time"><input type="hidden" name="attempt_id" value="{{ row.attempt.id }}">
+                  <input type="hidden" name="extra_minutes" value="10"><input type="hidden" name="reason" value="Connectivity support">
+                  <button type="submit" class="secondary-button" style="padding: 3px 7px; font-size: 11px;">+10m</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" style="padding: 24px; text-align: center; color: #64748b;">No students have attempted this quiz yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB 2: UNATTEMPTED STUDENTS -->
+  <div id="tab-unattempted" style="display: none; background: #ffffff; border: 1.5px solid #fca5a5; border-radius: 10px; overflow-x: auto; margin-bottom: 28px;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+      <thead style="background: #fef2f2; border-bottom: 2px solid #fecaca;">
+        <tr>
+          <th style="padding: 10px 12px; text-align: left;">Roll No.</th>
+          <th style="padding: 10px 12px; text-align: left;">Student Name</th>
+          <th style="padding: 10px 12px; text-align: left;">Division</th>
+          <th style="padding: 10px 12px; text-align: left;">Phone</th>
+          <th style="padding: 10px 12px; text-align: left;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in roster.unattempted_rows %}
+          <tr style="border-top: 1px solid #f1f5f9;">
+            <td style="padding: 9px 12px; font-weight: 800;">{{ row.roll_number }}</td>
+            <td style="padding: 9px 12px; font-weight: 600;">{{ row.student_name }}</td>
+            <td style="padding: 9px 12px;">{{ row.division }}</td>
+            <td style="padding: 9px 12px; color: #64748b;">{{ row.phone }}</td>
+            <td style="padding: 9px 12px;"><span style="background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">Not Attempted</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" style="padding: 24px; text-align: center; color: #047857; font-weight: 700;">All enrolled students in this cohort have attempted the quiz!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if audit_logs %}
+  <h2 style="font-size: 17px; font-weight: 800; margin-bottom: 10px;">Audit Trail</h2>
+  <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+      <thead style="background: #f8fafc;"><tr><th style="padding: 8px 12px; text-align: left;">Time</th><th style="padding: 8px 12px; text-align: left;">Actor</th><th style="padding: 8px 12px; text-align: left;">Action</th><th style="padding: 8px 12px; text-align: left;">Student</th><th style="padding: 8px 12px; text-align: left;">Reason</th></tr></thead>
+      <tbody>
+      {% for log in audit_logs %}
+        <tr style="border-top: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px;">{{ log.created_at|date:"d M Y, g:i A" }}</td>
+          <td style="padding: 8px 12px;">{{ log.actor.full_name }}</td>
+          <td style="padding: 8px 12px; font-weight: 700;">{{ log.action }}</td>
+          <td style="padding: 8px 12px;">{% if log.target_student %}{{ log.target_student.account.full_name }}{% else %}-{% endif %}</td>
+          <td style="padding: 8px 12px;">{{ log.reason }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 </div>
-<div class="table-wrap"><table><thead><tr><th>Student</th><th>Attempts</th><th>Selected score</th><th>Status</th></tr></thead><tbody>
-{% for row in rows %}<tr><td>{{ row.student.account.full_name }}</td><td>{{ row.attempts }}</td>
-  <td>{% if row.attempt %}{{ row.attempt.earned_points }} / {{ row.attempt.possible_points }}{% else %}—{% endif %}</td>
-  <td>{% if row.attempt and row.attempt.evaluation_complete %}Evaluated{% elif row.attempt %}Awaiting grading{% else %}Not completed{% endif %}</td></tr>
-{% empty %}<tr><td colspan="4">No enrolled students found.</td></tr>{% endfor %}
-</tbody></table></div>
-<h2>Question analysis</h2>
-<div class="table-wrap"><table><thead><tr><th>Question</th><th>Responses</th><th>Correct</th><th>Average points</th></tr></thead><tbody>
-{% for row in questions %}<tr><td>{{ row.question.question_snapshot.prompt|truncatechars:120 }}</td><td>{{ row.responses }}</td><td>{{ row.correct }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.possible_points|floatformat:2 }}</td></tr>
-{% empty %}<tr><td colspan="4">No responses have been submitted.</td></tr>{% endfor %}
-</tbody></table></div>
-<h2>Unit and topic analysis</h2>
-<div class="table-wrap"><table><thead><tr><th>Unit</th><th>Topic</th><th>Responses</th><th>Correct</th><th>Average points</th></tr></thead><tbody>
-{% for row in units_topics %}<tr><td>{{ row.unit }}</td><td>{{ row.topic }}</td><td>{{ row.responses }}</td><td>{{ row.correct }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.average_possible|floatformat:2 }}</td></tr>
-{% empty %}<tr><td colspan="5">No unit/topic responses are available.</td></tr>{% endfor %}
-</tbody></table></div>
-<h2>Class statistics</h2>
-<div class="table-wrap"><table><thead><tr><th>Class</th><th>Division</th><th>Students</th><th>Completed</th><th>Attempts</th><th>Average points</th></tr></thead><tbody>
-{% for row in classes %}<tr><td>{{ row.program_class }}</td><td>{{ row.division }}</td><td>{{ row.students }}</td><td>{{ row.completed }}</td><td>{{ row.attempts }}</td><td>{{ row.average_points|floatformat:2 }} / {{ row.average_possible|floatformat:2 }}</td></tr>
-{% empty %}<tr><td colspan="6">No class enrollment data is available.</td></tr>{% endfor %}
-</tbody></table></div>
+
+<script>
+  function showRosterTab(name) {
+    document.getElementById('tab-attempted').style.display = name === 'attempted' ? 'block' : 'none';
+    document.getElementById('tab-unattempted').style.display = name === 'unattempted' ? 'block' : 'none';
+    document.getElementById('btn-attempted').className = name === 'attempted' ? 'primary-button' : 'secondary-button';
+    document.getElementById('btn-unattempted').className = name === 'unattempted' ? 'primary-button' : 'secondary-button';
+  }
+</script>
 {% endblock %}

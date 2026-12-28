@@ -1,17 +1,29 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">My learning</p>
-<h1>Learning Resources</h1>
-<div class="resource-grid">
-{% for resource in resources %}
-  <article class="resource-card">
-    <span class="resource-type">{{ resource.get_resource_type_display }}</span>
-    <h2>{{ resource.title }}</h2>
-    <p>{{ resource.description|default:"" }}</p>
-    <a class="secondary-button" href="{% url 'college_001:learning_viewer' resource.id %}">Open in LMS</a>
-  </article>
-{% empty %}
-  <p>No published resources are currently available.</p>
-{% endfor %}
+<div class="workspace-shell">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">My Learning</p>
+      <h1>Learning Resources</h1>
+      <p class="subtitle">Published materials and Google Drive links for this topic.</p>
+    </div>
+  </header>
+
+  <div class="resource-grid">
+  {% for resource in resources %}
+    <article class="resource-card cms-card-hover" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+      <div>
+        <span class="resource-type" style="display:block; margin-bottom:6px;">{{ resource.get_resource_type_display }}</span>
+        <h2 style="font-size:17px; margin:0 0 6px 0;">{{ resource.title }}</h2>
+        <p class="help" style="margin:0;">{{ resource.description|default:"" }}</p>
+      </div>
+      <a class="secondary-button" href="{% url 'college_001:learning_viewer' resource.id %}" style="width:100%;">Open in LMS &rarr;</a>
+    </article>
+  {% empty %}
+    <div class="cms-empty-state" style="grid-column:1 / -1;">
+      <p style="margin:0;">No published resources are currently available.</p>
+    </div>
+  {% endfor %}
+  </div>
 </div>
 {% endblock %}

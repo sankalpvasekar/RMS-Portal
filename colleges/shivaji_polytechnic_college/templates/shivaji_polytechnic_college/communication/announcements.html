@@ -7,7 +7,7 @@
     <div>
       <span class="badge">Campus Communication</span>
       <h1>Announcements & Circulars</h1>
-      <p class="subtitle">Official broadcasts for Shivaji Polytechnic College</p>
+      <p class="subtitle">Official broadcasts for {{ college.name|default:"Institutional Portal" }}</p>
     </div>
     {% if can_post %}
       <a href="{% url 'college_001:create_announcement' %}" class="btn-sm btn-primary">+ New Announcement</a>
@@ -41,7 +41,7 @@
                 <span class="badge">{{ a.get_scope_display }}</span>
                 {% if a.department %}<span class="badge" style="background: #E2E8F0;">{{ a.department.code }}</span>{% endif %}
                 {% if a.offering %}<span class="badge" style="background: #E0E7FF;">{{ a.offering.code }}</span>{% endif %}
-                {% if a.is_pinned %}<span style="color: #D97706; font-size: 0.85rem; font-weight: 600;">&#x1F4CC; Pinned</span>{% endif %}
+                {% if a.is_pinned %}<span class="cms-pill cms-pill-amber">Pinned</span>{% endif %}
               </div>
               <small class="text-muted">{{ a.created_at|date:"M d, Y H:i" }}</small>
             </div>

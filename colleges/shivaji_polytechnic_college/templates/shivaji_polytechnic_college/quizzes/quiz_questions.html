@@ -1,0 +1,420 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<style>
+  .t-preview-layout { display: grid; grid-template-columns: 1fr 260px; gap: 22px; align-items: start; }
+  @media (max-width: 920px) { .t-preview-layout { grid-template-columns: 1fr; } }
+  .t-q-row { display: grid; grid-template-columns: 155px 1fr; gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 680px) { .t-q-row { grid-template-columns: 1fr; } }
+  .t-q-meta { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; font-size: 12px; color: #334155; }
+  .t-q-body { background: #dbeef4; border: 1px solid #b6dce8; border-radius: 6px; padding: 16px 20px; }
+  .t-q-answer { background: #fcf0d4; border: 1px solid #f2dcab; border-radius: 6px; padding: 11px 16px; margin-top: 8px; font-size: 13px; color: #7c5210; }
+  .t-nav-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+  .t-nav-btn {
+    padding: 6px 2px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;
+    text-align: center; border: 1.5px solid #16a34a; background: #dcfce7; color: #166534;
+  }
+</style>
+
+<div style="max-width: 1280px; margin: 0 auto; padding: 10px 0 48px 0;">
+  <!-- Top Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 20px;">
+    <div>
+      <p style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #6d28d9; margin: 0 0 4px 0;">
+        {{ quiz.course_offering.code }} &middot; {{ quiz.course_offering.title }}{% if quiz.unit %} &middot; {{ quiz.unit.title }}{% endif %}
+      </p>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #0f172a;">{{ quiz.title }} — Questions &amp; Marks</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <a class="secondary-button" href="{% url 'college_001:course_builder' quiz.course_offering_id %}">&larr; Course Builder</a>
+      <a class="secondary-button" href="{% url 'college_001:quiz_manage' quiz.id %}">⚙ Edit Quiz Settings</a>
+      <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">👥 Attempted / Unattempted ({{ quiz.attempts.count }})</a>
+    </div>
+  </div>
+
+  {% if quiz_questions %}
+  <div style="background: #f0fdf4; border: 1.5px solid #22c55e; border-radius: 10px; padding: 12px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div style="font-size: 13px; color: #166534; font-weight: 700;">
+      {% if now < quiz.starts_at %}
+        🗓 Scheduled · Quiz will start automatically at <strong>{{ quiz.starts_at|date:"d M Y, g:i A" }}</strong> (Closes: {{ quiz.ends_at|date:"d M Y, g:i A" }}).
+      {% elif now <= quiz.ends_at %}
+        🟢 Live &amp; Visible to Students ({{ quiz.starts_at|date:"d M Y, g:i A" }} &ndash; {{ quiz.ends_at|date:"d M Y, g:i A" }}).
+      {% else %}
+        🔒 Window Closed ({{ quiz.ends_at|date:"d M Y, g:i A" }}). Use <strong>Edit Quiz Settings</strong> to extend closing time if needed.
+      {% endif %}
+    </div>
+    <a class="secondary-button" href="{% url 'college_001:course_builder' quiz.course_offering_id %}" style="padding: 6px 14px; font-size: 12px;">Done &middot; Back to Course Builder</a>
+  </div>
+  {% endif %}
+
+  {% if has_attempts %}
+  <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; color: #991b1b; font-size: 13px; font-weight: 700;">
+    🔒 Students have already started this quiz. Questions and marks are locked to protect active attempts.
+  </div>
+  {% endif %}
+
+  <!-- Summary & Default Marks Control Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 22px;">
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: #1e293b;">
+      <div><strong>Questions:</strong> {{ quiz_questions|length }}</div>
+      <div><strong>Total Marks:</strong> {{ total_marks }}</div>
+      <div><strong>Passing:</strong> {{ quiz.passing_percentage }}% ({{ passing_marks }} Marks)</div>
+      <div><strong>Duration:</strong> {{ quiz.duration_minutes }} mins</div>
+      <div><strong>Review:</strong> {{ quiz.get_review_visibility_display }}</div>
+      <div><strong>Display:</strong> {% if quiz.questions_per_page == 0 %}All on Single Page{% else %}One Per Page{% endif %}</div>
+      <div><strong>Visibility:</strong> {% if quiz_questions %}Auto-Scheduled ({{ quiz.starts_at|date:"d M, g:i A" }} &ndash; {{ quiz.ends_at|date:"d M, g:i A" }}){% else %}Add at least 1 MCQ{% endif %}</div>
+    </div>
+    {% if not has_attempts %}
+    <form method="post" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_default_marks">
+      <label style="font-size: 12px; font-weight: 700; color: #334155;">Default Marks:</label>
+      <input type="number" name="default_marks" value="{{ quiz.default_marks }}" step="0.5" min="0.5" required style="width: 75px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+      <button type="submit" class="primary-button" style="padding: 5px 12px; font-size: 12px;">Apply Default</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not has_attempts %}
+  <!-- Dual Upload Grid: Single MCQ Upload + Excel Bulk Import -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; margin-bottom: 28px;">
+    <!-- LEFT: SINGLE MCQ QUESTION UPLOAD -->
+    <div style="background: #ffffff; border: 2px solid #6d28d9; border-radius: 12px; padding: 20px;">
+      <h3 style="margin: 0 0 10px 0; font-size: 16px; font-weight: 900; color: #4c1d95;">➕ Add Question One by One</h3>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_single_question">
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Question (MCQ):</label>
+          <textarea name="prompt" rows="3" required placeholder="Type your MCQ question here..." style="width: 100%; box-sizing: border-box; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px;"></textarea>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px; color: #475569;">Question Image (Optional):</label>
+          <input type="file" name="question_image" accept="image/*" style="width: 100%; padding: 5px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </div>
+
+        <div style="margin-bottom: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="font-size: 12px; font-weight: 700; color: #334155;">Options (Tick Correct Option):</label>
+            <button type="button" onclick="addExtraOptionRow()" class="secondary-button" style="padding: 4px 10px; font-size: 11.5px;">+ Add Option</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;" id="optionsInputsGrid">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" name="correct_option" value="1" title="Mark Option A as correct" style="width: 16px; height: 16px;">
+              <span style="font-size: 12px; font-weight: 800; color: #475569; width: 20px;">a.</span>
+              <input type="text" name="option_text" required placeholder="Option A" style="flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" name="correct_option" value="2" title="Mark Option B as correct" style="width: 16px; height: 16px;">
+              <span style="font-size: 12px; font-weight: 800; color: #475569; width: 20px;">b.</span>
+              <input type="text" name="option_text" required placeholder="Option B" style="flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" name="correct_option" value="3" title="Mark Option C as correct" style="width: 16px; height: 16px;">
+              <span style="font-size: 12px; font-weight: 800; color: #475569; width: 20px;">c.</span>
+              <input type="text" name="option_text" placeholder="Option C" style="flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" name="correct_option" value="4" title="Mark Option D as correct" style="width: 16px; height: 16px;">
+              <span style="font-size: 12px; font-weight: 800; color: #475569; width: 20px;">d.</span>
+              <input type="text" name="option_text" placeholder="Option D" style="flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            </div>
+          </div>
+        </div>
+
+        <div style="margin: 12px 0 14px 0; display: flex; align-items: center; gap: 10px;">
+          <label style="font-size: 12px; font-weight: 700; color: #334155;">Marks (Default {{ quiz.default_marks }}):</label>
+          <input type="number" name="marks" value="{{ quiz.default_marks }}" step="0.5" min="0.5" style="width: 90px; padding: 6px 8px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </div>
+
+        <button type="submit" class="primary-button" style="width: 100%; background: #6d28d9; border-color: #6d28d9;">➕ Add Question</button>
+      </form>
+    </div>
+
+    <!-- RIGHT: EXCEL BULK IMPORT -->
+    <div style="background: #ffffff; border: 2px solid #0284c7; border-radius: 12px; padding: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin: 0; font-size: 16px; font-weight: 900; color: #0c4a6e;">📤 Upload Questions via Excel</h3>
+        <a href="{% url 'college_001:download_question_import_template' %}" style="font-size: 11.5px; font-weight: 800; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 5px; text-decoration: none;">
+          ⬇ Download Format (.xlsx)
+        </a>
+      </div>
+      <p style="margin: 0 0 12px 0; font-size: 12px; color: #64748b;">
+        Upload Question, Options (A–D), Correct Option, and Marks directly in Excel. Blank Marks default to <strong>{{ quiz.default_marks }}</strong>.
+      </p>
+
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; overflow-x: auto;">
+        <div style="font-size: 10.5px; font-weight: 800; color: #0f172a; margin-bottom: 6px; text-transform: uppercase;">📋 Required Excel Format (.xlsx)</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+          <thead>
+            <tr style="background: #e2e8f0; color: #1e293b;">
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Question</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Option A</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Option B</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Option C</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Option D</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Correct Option</th>
+              <th style="padding: 4px 6px; border: 1px solid #cbd5e1;">Marks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="color: #475569; background: #fff;">
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Basic unit of CNN?</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Pooling</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">ReLU</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Neurons</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">Filters</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0; font-weight: 700;">C</td>
+              <td style="padding: 4px 6px; border: 1px solid #e2e8f0;">1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Workbook File (.xlsx):</label>
+          <input type="file" name="question_file" accept=".xlsx" required style="width: 100%; padding: 6px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="submit" name="action" value="import_excel_questions" class="primary-button" style="flex: 1;">🚀 Import Questions</button>
+          <button type="submit" name="action" value="preview_excel_questions" class="secondary-button">👁 Preview</button>
+        </div>
+      </form>
+
+      {% if has_error_report %}
+        <div style="margin-top: 10px;">
+          <a href="?download_errors=1" style="font-size: 12px; font-weight: 700; color: #dc2626;">⬇ Download Import Error Report (.xlsx)</a>
+        </div>
+      {% endif %}
+
+      {% if import_preview %}
+        <div style="margin-top: 14px; padding: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 12px;">
+          <strong>Preview ({{ import_preview|length }} valid MCQs):</strong>
+          <ul style="margin: 6px 0 0 18px; padding: 0;">
+            {% for row in import_preview|slice:":5" %}
+              <li>{{ row.prompt|truncatechars:60 }} ({{ row.marks }} Marks)</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- TEACHER LIVE MOODLE PREVIEW OF UPLOADED QUESTIONS (SAME UI AS STUDENT REVIEW) -->
+  <h2 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 0 0 14px 0;">
+    Quiz Paper Preview ({{ quiz_questions|length }} Questions &middot; {{ total_marks }} Marks)
+  </h2>
+
+  {% if quiz_questions %}
+  <div class="t-preview-layout">
+    <div>
+      {% for qq in quiz_questions %}
+      <div class="t-q-row" id="tq-{{ forloop.counter }}">
+        <!-- Left Info + Marks + Delete Box -->
+        <div class="t-q-meta">
+          <div style="font-weight: 900; font-size: 14px; color: #0f172a; margin-bottom: 4px;">Question {{ forloop.counter }}</div>
+          <div style="color: #15803d; font-weight: 700; margin-bottom: 4px;">
+            {% if qq.uses_default_marks %}Default Mark{% else %}Custom Mark{% endif %}
+          </div>
+          <div style="margin-bottom: 8px;">Mark <strong>{{ qq.points }}</strong> out of {{ qq.points }}</div>
+
+          {% if not has_attempts %}
+          <form method="post" style="margin: 0 0 8px 0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_question_marks">
+            <input type="hidden" name="quiz_question_id" value="{{ qq.id }}">
+            <div style="display: flex; gap: 4px;">
+              <input type="number" name="points" value="{{ qq.points }}" step="0.5" min="0.5" style="width: 56px; padding: 3px 5px; font-size: 11px; border: 1px solid #cbd5e1; border-radius: 4px;">
+              <button type="submit" class="secondary-button" style="padding: 3px 6px; font-size: 10.5px;">Save</button>
+            </div>
+          </form>
+          {{ qq.edit_payload|json_script:qq.script_id }}
+          <button type="button" onclick="openEditQuestionModal('{{ qq.id }}', '{{ forloop.counter }}')"
+                  style="width: 100%; margin-bottom: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 4px; cursor: pointer;">
+            ✏️ Edit Question
+          </button>
+          <form method="post" style="margin: 0;" onsubmit="return confirm('Delete Question {{ forloop.counter }}?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="remove_question">
+            <input type="hidden" name="quiz_question_id" value="{{ qq.id }}">
+            <button type="submit" style="width: 100%; padding: 4px 8px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 4px; cursor: pointer;">
+              🗑 Delete Question
+            </button>
+          </form>
+          {% endif %}
+        </div>
+
+        <!-- Light-blue Question Card + Cream Answer Banner (Exact Screenshot 2 Style) -->
+        <div>
+          <div class="t-q-body">
+            <div style="font-size: 14.5px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
+              {{ forloop.counter }}. {{ qq.question.prompt|linebreaksbr }}
+            </div>
+            {% if qq.question.image %}
+              <div style="margin-bottom: 12px;"><img src="{{ qq.question.image.url }}" alt="Question diagram" style="max-width: 100%; max-height: 260px; border-radius: 6px; border: 1px solid #93c5fd;"></div>
+            {% endif %}
+            <div style="font-size: 13.5px; line-height: 1.75; color: #0f172a; display: flex; flex-direction: column; gap: 6px;">
+              {% for opt in qq.ordered_options %}
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="{% if qq.question.question_type == 'multiple' %}checkbox{% else %}radio{% endif %}"
+                         disabled {% if opt.is_correct %}checked{% endif %}
+                         style="width: 16px; height: 16px; margin: 0; padding: 0; flex-shrink: 0;">
+                  <span style="font-weight: 700; min-width: 18px;">{{ opt.letter }}.</span>
+                  <span>{{ opt.text }}</span>
+                  {% if opt.is_correct %}
+                    <span style="color: #16a34a; font-weight: 900;">✓</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if qq.correct_texts %}
+          <div class="t-q-answer">
+            The correct answer is: <strong>{{ qq.correct_texts|join:", " }}</strong>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Sticky Right Quiz Navigation Grid -->
+    <aside style="position: sticky; top: 20px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px;">
+      <h3 style="margin: 0; font-size: 14px; font-weight: 900; color: #0f172a;">Quiz navigation</h3>
+      <div class="t-nav-grid">
+        {% for qq in quiz_questions %}
+          <a href="#tq-{{ forloop.counter }}" class="t-nav-btn" style="text-decoration: none;">
+            {{ forloop.counter }}
+            <div style="font-size: 9px; line-height: 1;">✓</div>
+          </a>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+  {% else %}
+    <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 36px 20px; text-align: center; color: #64748b;">
+      No MCQ questions uploaded yet. Add questions one by one or upload an Excel sheet above to see the preview here.
+    </div>
+  {% endif %}
+</div>
+
+<div id="editQuestionModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+  <div style="background: #ffffff; border-radius: 12px; width: 92%; max-width: 580px; max-height: 92vh; overflow-y: auto; padding: 22px; box-shadow: 0 10px 28px rgba(0,0,0,0.22);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+      <h3 id="editModalHeading" style="margin: 0; font-size: 17px; font-weight: 900; color: #0f172a;">✏️ Edit Question</h3>
+      <button type="button" onclick="closeEditQuestionModal()" style="background: none; border: none; font-size: 22px; color: #64748b; cursor: pointer;">&times;</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" style="margin: 0;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="edit_question">
+      <input type="hidden" name="quiz_question_id" id="edit_qq_id">
+
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px; color: #334155;">Question Text:</label>
+        <textarea name="prompt" id="edit_prompt" rows="3" required style="width: 100%; box-sizing: border-box; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px;"></textarea>
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px; color: #475569;">Replace Question Image (Optional):</label>
+        <input type="file" name="question_image" accept="image/*" style="width: 100%; padding: 5px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        <label id="edit_remove_img_wrap" style="display: none; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #dc2626; font-weight: 600;">
+          <input type="checkbox" name="remove_image" value="1" id="edit_remove_image"> Remove existing image
+        </label>
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label style="font-size: 12px; font-weight: 700; color: #334155;">Options (Tick Correct Option):</label>
+          <button type="button" onclick="addEditOptionRow()" class="secondary-button" style="padding: 4px 10px; font-size: 11.5px;">+ Add Option</button>
+        </div>
+        <div id="editOptionsGrid" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+
+      <div style="margin: 12px 0 16px 0; display: flex; align-items: center; gap: 10px;">
+        <label style="font-size: 12px; font-weight: 700; color: #334155;">Marks:</label>
+        <input type="number" name="marks" id="edit_marks" step="0.5" min="0.5" required style="width: 90px; padding: 6px 8px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="secondary-button" onclick="closeEditQuestionModal()">Cancel</button>
+        <button type="submit" class="primary-button" style="background: #1d4ed8; border-color: #1d4ed8;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let optCounter = 4;
+  function addExtraOptionRow() {
+    optCounter += 1;
+    const grid = document.getElementById('optionsInputsGrid');
+    const div = document.createElement('div');
+    div.style = 'display: flex; align-items: center; gap: 8px;';
+    const letter = String.fromCharCode(96 + optCounter);
+    div.innerHTML = `<input type="checkbox" name="correct_option" value="${optCounter}" style="width: 16px; height: 16px;"> <span style="font-size: 12px; font-weight: 800; color: #475569; width: 20px;">${letter}.</span> <input type="text" name="option_text" placeholder="Option ${letter.toUpperCase()}" style="flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;">`;
+    grid.appendChild(div);
+  }
+
+  let editOptCounter = 0;
+  function addEditOptionRow(textVal, isCorrect) {
+    editOptCounter += 1;
+    const grid = document.getElementById('editOptionsGrid');
+    const div = document.createElement('div');
+    div.style = 'display: flex; align-items: center; gap: 8px;';
+    const letter = String.fromCharCode(96 + editOptCounter);
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.name = 'correct_option';
+    chk.value = String(editOptCounter);
+    chk.checked = Boolean(isCorrect);
+    chk.style = 'width: 16px; height: 16px; flex-shrink: 0;';
+    const lbl = document.createElement('span');
+    lbl.style = 'font-size: 12px; font-weight: 800; color: #475569; width: 20px;';
+    lbl.textContent = letter + '.';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.name = 'option_text';
+    inp.value = textVal || '';
+    inp.placeholder = 'Option ' + letter.toUpperCase();
+    inp.style = 'flex: 1; padding: 7px 9px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px;';
+    div.appendChild(chk);
+    div.appendChild(lbl);
+    div.appendChild(inp);
+    grid.appendChild(div);
+  }
+
+  function openEditQuestionModal(qqId, qNum) {
+    const rawEl = document.getElementById('q-edit-data-' + qqId);
+    if (!rawEl) return;
+    const data = JSON.parse(rawEl.textContent);
+    document.getElementById('editModalHeading').textContent = '✏️ Edit Question ' + qNum;
+    document.getElementById('edit_qq_id').value = data.id;
+    document.getElementById('edit_prompt').value = data.prompt || '';
+    document.getElementById('edit_marks').value = data.marks || '1';
+    const remWrap = document.getElementById('edit_remove_img_wrap');
+    const remChk = document.getElementById('edit_remove_image');
+    if (remWrap && remChk) {
+      remChk.checked = false;
+      remWrap.style.display = data.has_image ? 'flex' : 'none';
+    }
+    const grid = document.getElementById('editOptionsGrid');
+    grid.innerHTML = '';
+    editOptCounter = 0;
+    const opts = Array.isArray(data.options) ? data.options : [];
+    opts.forEach(o => addEditOptionRow(o.text, o.is_correct));
+    while (editOptCounter < 2) addEditOptionRow('', false);
+    const modal = document.getElementById('editQuestionModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function closeEditQuestionModal() {
+    const modal = document.getElementById('editQuestionModal');
+    if (modal) modal.style.display = 'none';
+  }
+</script>
+{% endblock %}

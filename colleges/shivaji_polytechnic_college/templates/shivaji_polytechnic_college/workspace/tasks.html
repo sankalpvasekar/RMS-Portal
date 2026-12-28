@@ -37,7 +37,7 @@
                 </div>
                 <form method="post" action="{% url 'college_001:toggle_task_complete' t.pk %}">
                   {% csrf_token %}
-                  <button type="submit" class="btn-sm">&#x2714; Complete</button>
+                  <button type="submit" class="btn-sm">Complete</button>
                 </form>
               </li>
             {% endfor %}
@@ -59,7 +59,7 @@
                 </div>
                 <form method="post" action="{% url 'college_001:toggle_task_complete' t.pk %}">
                   {% csrf_token %}
-                  <button type="submit" class="btn-sm">&#x21A9; Reopen</button>
+                  <button type="submit" class="btn-sm">Reopen</button>
                 </form>
               </li>
             {% endfor %}

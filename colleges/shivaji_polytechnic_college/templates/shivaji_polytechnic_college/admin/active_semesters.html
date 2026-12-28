@@ -1,0 +1,168 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% load lms_ui %}
+{% block content %}
+<style>
+  .sem-control-card {
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-top: 3px solid #1c2541;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 20px;
+  }
+  .sem-control-card.is-featured { border-top-color: var(--crimson); }
+  .sem-btn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 12px;
+  }
+  .sem-choice-btn {
+    width: 100%;
+    min-height: 58px;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .sem-choice-btn small { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; opacity: 0.85; }
+  .sem-choice-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .sem-choice-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .sem-choice-btn.is-active {
+    background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+    color: #ffffff;
+    border: 1.5px solid #065f46;
+    box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+  }
+  .sem-choice-btn.is-inactive {
+    background: #ffffff;
+    color: var(--navy);
+    border: 1.5px solid #cbd5e1;
+  }
+  .sem-choice-btn.is-inactive:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: var(--navy);
+  }
+  .dept-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .dept-status-tile {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
+
+<section class="page-header cms-animate-in" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:20px; padding-bottom:16px; border-bottom:1.5px solid var(--line);">
+  <div>
+    <p class="eyebrow" style="margin:0 0 4px 0;">Administration &middot; Term Control</p>
+    <h1 style="margin:0 0 4px 0; font-size:26px;">Active Semesters</h1>
+    <p class="help" style="margin:0;">Strictly <strong>one</strong> semester (1&ndash;8) can be active at a time &mdash; or close all. Closing the last active batch closes all semesters automatically.</p>
+  </div>
+  <form method="get" style="display:flex; align-items:center; gap:8px; margin:0;">
+    <label for="batchFilter" style="font-size:12px; font-weight:700; color:var(--ink-soft);">Batch:</label>
+    <select id="batchFilter" name="year_id" onchange="this.form.submit()" style="width:auto; min-width:175px;">
+      {% for yr in all_years %}
+        <option value="{{ yr.id }}" {% if selected_year and selected_year.id == yr.id %}selected{% endif %}>
+          {{ yr.name }} ({% if yr.is_active %}Open{% else %}Closed{% endif %})
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+</section>
+
+{% if selected_year and not selected_year.is_active %}
+  <div class="cms-pill cms-pill-slate" style="margin-bottom:16px; padding:10px 14px; width:100%; justify-content:center;">
+    Batch {{ selected_year.name }} is closed (read-only). Reopen the batch in Academic Years to change active semesters.
+  </div>
+{% endif %}
+
+<section class="metric-grid" style="margin-top:0;">
+  <article>
+    <span>Active Semester</span>
+    <strong>{% if open_nums_global %}{% for n in open_nums_global %}Sem {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Closed{% endif %}</strong>
+  </article>
+  <article>
+    <span>Active Term Records</span>
+    <strong>{{ active_count }}</strong>
+  </article>
+  <article>
+    <span>Closed Terms</span>
+    <strong>{{ closed_count }}</strong>
+  </article>
+  <article>
+    <span>Waiting Div. Students</span>
+    <strong>{{ waiting_students_count }}</strong>
+  </article>
+</section>
+
+<section class="sem-control-card is-featured">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+    <div>
+      <h2 style="margin:0 0 2px 0; font-size:16px;">Select Single Active Semester (1&ndash;8)</h2>
+      <p class="help" style="margin:0; font-size:12.5px;"><strong>Sem 1&ndash;2</strong> activate for <strong>First Year (FY)</strong> only. <strong>Sem 3&ndash;8</strong> activate across <strong>all branch departments</strong> at once. Every other semester closes automatically.</p>
+    </div>
+    <form method="post" style="margin:0;" onsubmit="return confirm('Close ALL semesters (1–8)? All student data and quiz history remain preserved.');">
+      {% csrf_token %}
+      <input type="hidden" name="mode" value="close_all">
+      <input type="hidden" name="year_id" value="{{ selected_year.id|default:'' }}">
+      <button type="submit" class="cms-btn cms-btn-danger-outline cms-btn-sm" {% if selected_year and not selected_year.is_active %}disabled{% endif %}>Close All Semesters</button>
+    </form>
+  </div>
+  <div class="sem-btn-grid">
+    {% for num in semester_buttons %}
+      <form method="post" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="mode" value="set_single_global">
+        <input type="hidden" name="semester_number" value="{{ num }}">
+        <input type="hidden" name="year_id" value="{{ selected_year.id|default:'' }}">
+        <button type="submit" class="sem-choice-btn {% if num in open_nums_global %}is-active{% else %}is-inactive{% endif %}" {% if selected_year and not selected_year.is_active %}disabled{% endif %}>
+          <span>{% if num in open_nums_global %}<span class="cms-live-dot" style="display:inline-block; margin-right:5px;"></span>{% endif %}Sem {{ num }}</span>
+          <small>{% if num <= 2 %}FY Only{% else %}All Branches{% endif %}{% if num in open_nums_global %} &middot; Active{% endif %}</small>
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sem-control-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+    <h2 style="margin:0; font-size:15.5px;">Department Status (Read-Only)</h2>
+    <span class="cms-pill cms-pill-primary">{{ dept_summary|length }} Departments</span>
+  </div>
+  <div class="dept-status-grid">
+    {% for item in dept_summary %}
+      <div class="dept-status-tile">
+        <div>
+          <strong style="color:var(--navy); display:block; font-size:13.5px;">{{ item.department.code }}</strong>
+          <span class="help" style="font-size:11.5px;">{% if item.is_fy %}First Year{% else %}Branch{% endif %}</span>
+        </div>
+        {% if item.open_nums %}
+          <span class="cms-pill cms-pill-success">
+            <span class="cms-live-dot"></span>
+            {% for n in item.open_nums %}Sem {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          </span>
+        {% else %}
+          <span class="cms-pill cms-pill-slate">Closed</span>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="help">No active departments found.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,16 +1,21 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
+{% load lms_ui %}
 {% block content %}
 <style>
   .moodle-course-container {
-    max-width: 1400px;
+    max-width: 1320px;
     margin: 0 auto;
-    padding: 10px 0 40px 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 0 0 40px 0;
+    animation: cmsFadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .moodle-layout {
     display: flex;
-    gap: 28px;
+    gap: 24px;
     align-items: flex-start;
+  }
+  @media (max-width: 900px) {
+    .moodle-layout { flex-direction: column; }
+    .moodle-sidebar { width: 100% !important; position: static !important; max-height: none !important; }
   }
   /* Left Navigation Drawer / Table of Contents */
   .moodle-sidebar {
@@ -114,9 +119,10 @@
   }
   /* Banner Graphic */
   .moodle-banner {
-    background: linear-gradient(135deg, #091e3a 0%, #1e3a8a 40%, #0369a1 80%, #38bdf8 100%);
-    border-radius: 12px;
-    min-height: 180px;
+    background: linear-gradient(135deg, #0b132b 0%, #1c2541 52%, #7f1d1d 100%);
+    border-radius: 14px;
+    border-bottom: 4px solid #b45309;
+    min-height: 170px;
     position: relative;
     display: flex;
     align-items: center;
@@ -369,7 +375,7 @@
       <!-- Course Banner Graphic -->
       <div class="moodle-banner">
         <div class="moodle-banner-badge">
-          {{ offering.code }} · {{ offering.academic_year.name }} · {{ offering.semester.name }}
+          {{ offering.code }} &middot; {{ offering.academic_year.name }} &middot; {{ offering.semester.name|clean_sem_name }}
         </div>
         <div class="moodle-banner-title">
           {{ offering.title }}
@@ -454,9 +460,15 @@
                   </svg>
                   <div>
                     <h3 class="moodle-item-title">
-                      <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="color: inherit; text-decoration: none;">
-                        {{ item.title }}
-                      </a>
+                      {% if is_preview %}
+                        <a href="{% url 'college_001:quiz_questions_manage' item.id %}" style="color: inherit; text-decoration: none;">
+                          {{ item.title }}
+                        </a>
+                      {% else %}
+                        <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="color: inherit; text-decoration: none;">
+                          {{ item.title }}
+                        </a>
+                      {% endif %}
                     </h3>
                     {% if item.starts_at or item.ends_at %}
                     <div class="moodle-item-dates">
@@ -497,10 +509,16 @@
                   Open &rarr;
                 </a>
                 {% elif item.type == 'quiz' %}
-                <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="font-size: 12px; font-weight: 700; color: #a855f7; text-decoration: none;">
-                  Attempt &rarr;
-                </a>
-                {% elif item.type == 'assignment' %}
+                  {% if is_preview %}
+                    <a href="{% url 'college_001:quiz_questions_manage' item.id %}" style="font-size: 12px; font-weight: 700; color: #6d28d9; text-decoration: none;">
+                      Manage Questions &rarr;
+                    </a>
+                  {% else %}
+                    <a href="{% url 'college_001:student_quiz_detail' item.id %}" style="font-size: 12px; font-weight: 700; color: #a855f7; text-decoration: none;">
+                      Attempt &rarr;
+                    </a>
+                  {% endif %}
+                {% elif item.type == 'assignment' and not is_preview %}
                 <a href="{% url 'college_001:assignment_detail' item.id %}" style="font-size: 12px; font-weight: 700; color: #2563eb; text-decoration: none;">
                   Submit &rarr;
                 </a>
@@ -513,10 +531,10 @@
           </div>
         </div>
         {% empty %}
-        <div style="background: #ffffff; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 40px 20px; text-align: center;">
-          <span style="font-size: 32px; display: block; margin-bottom: 8px;">📚</span>
-          <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">Course Curriculum in Preparation</h3>
-          <p style="margin: 0; font-size: 13px; color: #64748b;">The instructor has not published any sections or resources for this subject yet.</p>
+        <div class="cms-empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <h3 style="margin: 0 0 6px 0; font-size: 16px;">Course Curriculum in Preparation</h3>
+          <p style="margin: 0; font-size: 13px; color: var(--ink-muted);">The instructor has not published any sections or resources for this subject yet.</p>
         </div>
         {% endfor %}
       </div>
@@ -524,7 +542,7 @@
       <!-- Participants Tab Panel -->
       <div id="tab-participants-panel" style="display: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
         <h3 style="margin: 0 0 12px 0; font-size: 16px;">Course Participants ({{ enrolled_count }} Registered)</h3>
-        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Students enrolled in {{ offering.code }} &middot; {{ offering.semester.name }}.</p>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Students enrolled in {{ offering.code }} &middot; {{ offering.semester.name|clean_sem_name }}.</p>
         <div style="font-size: 13px; color: #334155;">
           Enrolled cohort: <strong>{{ enrolled_count }} Students</strong> actively registered. For full gradebook breakdown, see the Grades tab.
         </div>

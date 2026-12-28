@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In &bull; Rise LMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    input::-ms-reveal, input::-ms-clear { display: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0B132B;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(155, 28, 28, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(180, 83, 9, 0.14), transparent 42%),
+        linear-gradient(160deg, #0B132B 0%, #1C2541 44%, #EEF0F4 44.2%, #F5F6F8 100%);
+    }
+    .login-card {
+      width: min(460px, 100%);
+      background: #FFFFFF;
+      border: 1.5px solid #D6DCE5;
+      border-top: 4px solid #9B1C1C;
+      border-radius: 18px;
+      padding: 34px 30px;
+      box-shadow: 0 24px 48px -14px rgba(11, 19, 43, 0.24);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .brand-crest {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0B132B 0%, #9B1C1C 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 17px; color: #0B132B; display: block; }
+    .brand-sub { font-size: 12px; color: #64748B; font-weight: 500; }
+    .eyebrow { color: #9B1C1C; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 6px 0; }
+    h1 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; font-weight: 800; color: #0B132B; margin: 0 0 6px 0; letter-spacing: -0.02em; }
+    .intro { color: #475569; font-size: 13px; margin: 0 0 22px 0; line-height: 1.5; }
+    .form-group { display: grid; gap: 6px; margin-bottom: 16px; }
+    label { font-size: 13px; font-weight: 600; color: #0B132B; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: #0B132B;
+      background: #FFFFFF;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #9B1C1C;
+      box-shadow: 0 0 0 3px rgba(155, 28, 28, 0.15);
+    }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 44px; }
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #64748B;
+      padding: 6px;
+      display: flex;
+      border-radius: 6px;
+    }
+    .pw-toggle:hover { color: #0B132B; background: #F1F5F9; }
+    .error-box {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: 1px solid #7F1D1D;
+      background: linear-gradient(135deg, #9B1C1C 0%, #7F1D1D 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(155, 28, 28, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(155, 28, 28, 0.35); }
+    .card-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #64748B;
+    }
+    .card-footer a { color: #9B1C1C; text-decoration: none; font-weight: 600; }
+    .card-footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="login-card" aria-labelledby="unified-login-title">
+    <div class="brand-row">
+      <div class="brand-crest" aria-hidden="true">R</div>
+      <div>
+        <span class="brand-title">Rise LMS</span>
+        <span class="brand-sub">Multi-College Academic Portal</span>
+      </div>
+    </div>
+
+    <p class="eyebrow">Single Portal Access</p>
+    <h1 id="unified-login-title">Sign In</h1>
+    <p class="intro">
+      {% if portal_choices %}
+        Multiple institutions match these credentials. Select your institution to continue.
+      {% else %}
+        Sign in with your Login ID and Password — you will be routed automatically to your portal.
+      {% endif %}
+    </p>
+
+    {% if error %}
+      <div class="error-box" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if portal_choices %}
+      <div style="display:grid; gap:10px; margin-bottom:14px;">
+        {% for choice in portal_choices %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="choose_college">
+            <input type="hidden" name="college_id" value="{{ choice.college_id }}">
+            <button type="submit" class="submit-btn" style="text-align:left; display:flex; justify-content:space-between; align-items:center;">
+              <span>{{ choice.name }}</span>
+              <span style="font-size:11px; opacity:0.9; text-transform:uppercase;">{{ choice.role }} &rarr;</span>
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+      <div class="card-footer">
+        <a href="{% url 'unified_login' %}">&larr; Use a different account</a>
+        <a href="{% url 'home' %}">Home</a>
+      </div>
+    {% else %}
+      <form method="post" autocomplete="on">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="identifierInput">Login ID / Email / Roll No / Phone</label>
+          <input id="identifierInput" type="text" name="identifier" value="{{ identifier|default:'' }}" required autofocus placeholder="Username, email, employee ID, roll no, or phone">
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <div class="pw-wrap">
+            <input id="passwordInput" type="password" name="password" required placeholder="Enter password">
+            <button type="button" class="pw-toggle" id="togglePasswordBtn" aria-label="Show password">
+              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-off-icon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Sign In</button>
+      </form>
+
+      <div class="card-footer">
+        <span>O(1) indexed multi-database routing</span>
+        <a href="{% url 'home' %}">&larr; Home</a>
+      </div>
+    {% endif %}
+  </main>
+
+  <script>
+    (function () {
+      const pw = document.getElementById('passwordInput');
+      const btn = document.getElementById('togglePasswordBtn');
+      if (!pw || !btn) return;
+      const eye = btn.querySelector('.eye-icon');
+      const eyeOff = btn.querySelector('.eye-off-icon');
+      btn.addEventListener('click', function () {
+        if (pw.type === 'password') {
+          pw.type = 'text';
+          eye.style.display = 'none';
+          eyeOff.style.display = 'block';
+        } else {
+          pw.type = 'password';
+          eye.style.display = 'block';
+          eyeOff.style.display = 'none';
+        }
+        pw.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

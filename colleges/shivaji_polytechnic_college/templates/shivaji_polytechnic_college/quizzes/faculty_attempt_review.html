@@ -1,0 +1,38 @@
+{% extends "shivaji_polytechnic_college/base.html" %}
+{% block content %}
+<div style="max-width: 1020px; margin: 0 auto; padding: 10px 0 40px 0;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <p style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #64748b; margin: 0;">Attempt Inspection &amp; Mark Adjustment</p>
+      <h1 style="margin: 2px 0 0 0; font-size: 22px; font-weight: 900;">{{ attempt.student.account.full_name }} ({{ attempt.student.account.enrollment_number|default:attempt.student.account.username }}) &middot; Attempt {{ attempt.attempt_number }}</h1>
+    </div>
+    <a class="secondary-button" href="{% url 'college_001:quiz_analytics' quiz.id %}">&larr; Back to Monitoring &amp; Roster</a>
+  </div>
+
+  <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px;">
+    <strong>Status:</strong> {{ attempt.get_state_display }} &middot;
+    <strong>Score:</strong> {{ attempt.earned_points }} / {{ attempt.possible_points }} &middot;
+    <strong>Tab Switch Events:</strong> {{ monitoring_events|length }}
+  </div>
+
+  {% for item in items %}
+  <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+    <div style="font-size: 11.5px; font-weight: 800; color: #0284c7; margin-bottom: 4px;">Q{{ item.sequence }} &middot; Max Marks: {{ item.points }}</div>
+    <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">{{ item.question_snapshot.prompt|linebreaksbr }}</div>
+    <div style="font-size: 13px; color: #334155; margin-bottom: 10px;">
+      <strong>Student Response:</strong> {{ item.answer.answer|default:"No response" }}
+    </div>
+    <form method="post" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="adjust_mark">
+      <input type="hidden" name="answer_id" value="{{ item.answer.id }}">
+      <label style="font-size: 12px; font-weight: 700;">Awarded:</label>
+      <input type="number" step="0.5" min="0" max="{{ item.points }}" name="points_awarded" value="{{ item.answer.points_awarded }}" style="width: 75px; padding: 5px; border: 1px solid #cbd5e1; border-radius: 5px;">
+      <input type="text" name="feedback" value="{{ item.answer.feedback }}" placeholder="Feedback (optional)" style="flex: 1; min-width: 160px; padding: 5px; border: 1px solid #cbd5e1; border-radius: 5px;">
+      <input type="text" name="reason" placeholder="Audit reason" style="width: 160px; padding: 5px; border: 1px solid #cbd5e1; border-radius: 5px;">
+      <button type="submit" class="primary-button" style="padding: 5px 12px; font-size: 12px;">Save Mark</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

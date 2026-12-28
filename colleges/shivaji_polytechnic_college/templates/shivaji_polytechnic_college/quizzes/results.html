@@ -1,29 +1,225 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">{{ quiz.course_offering.title }}</p><h1>Results · {{ quiz.title }}</h1>
-{% if result %}
-  <section class="form-shell"><p class="eyebrow">Published {{ result.published_at }}</p>
-    <h2>{{ result.earned_points }} / {{ result.possible_points }}</h2>
-    {% if can_review %}
-      <h3>Answer review</h3>
+<style>
+  .review-layout { display: grid; grid-template-columns: 1fr 270px; gap: 22px; align-items: start; max-width: 1320px; margin: 0 auto; }
+  @media (max-width: 920px) { .review-layout { grid-template-columns: 1fr; } }
+  .review-q-row { display: grid; grid-template-columns: 135px 1fr; gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 680px) { .review-q-row { grid-template-columns: 1fr; } }
+  .review-q-meta { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; font-size: 12px; color: #334155; }
+  .review-q-body { background: #dbeef4; border: 1px solid #b6dce8; border-radius: 6px; padding: 18px 20px; }
+  .review-answer-box { background: #fcf0d4; border: 1px solid #f2dcab; border-radius: 6px; padding: 12px 16px; margin-top: 8px; font-size: 13px; color: #7c5210; }
+  .rev-nav-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 14px 0; }
+  .rev-nav-btn {
+    padding: 6px 2px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;
+    text-align: center; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
+  }
+  .rev-nav-btn.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .rev-nav-btn.incorrect { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  .rev-nav-btn.unanswered { background: #fef9c3; border-color: #eab308; color: #854d0e; }
+  .rev-nav-btn.partial { background: #ffedd5; border-color: #f97316; color: #9a3412; }
+  .rev-nav-btn.pending { background: #e2e8f0; border-color: #64748b; color: #334155; }
+</style>
+
+<div style="max-width: 1320px; margin: 0 auto; padding: 10px 0 44px 0;">
+  <div style="margin-bottom: 12px; font-size: 12.5px; color: #0284c7;">
+    <a href="{% url 'college_001:student_course' quiz.course_offering_id %}" style="color: #0284c7; text-decoration: none;">{{ quiz.course_offering.code }}</a> /
+    <span>{{ quiz.title }}</span>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+    <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; background: #fdf2f8; border: 1.5px solid #ec4899; font-size: 18px;">📋</span>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 900; color: #0f172a;">{{ quiz.title }}</h1>
+  </div>
+
+  {% if summary_attempt %}
+  <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; margin-bottom: 22px;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+      <tr style="background: #f1f5f9;">
+        <td style="padding: 8px 14px; font-weight: 700; width: 170px; text-align: right;">Status</td>
+        <td style="padding: 8px 14px;">Finished{% if summary_attempt.auto_submitted %} (Auto-submitted){% endif %}</td>
+      </tr>
+      <tr>
+        <td style="padding: 8px 14px; font-weight: 700; text-align: right;">Started</td>
+        <td style="padding: 8px 14px;">{{ summary_attempt.started_at|date:"l, j F Y, g:i A" }}</td>
+      </tr>
+      {% if summary_attempt.submitted_at %}
+      <tr style="background: #f1f5f9;">
+        <td style="padding: 8px 14px; font-weight: 700; text-align: right;">Completed</td>
+        <td style="padding: 8px 14px;">{{ summary_attempt.submitted_at|date:"l, j F Y, g:i A" }}</td>
+      </tr>
+      {% endif %}
+      <tr>
+        <td style="padding: 8px 14px; font-weight: 700; text-align: right;">Duration</td>
+        <td style="padding: 8px 14px;">{{ summary_attempt.duration_display|default:"-" }}</td>
+      </tr>
+      {% if show_scores %}
+      <tr style="background: #f1f5f9;">
+        <td style="padding: 8px 14px; font-weight: 700; text-align: right;">Grade</td>
+        <td style="padding: 8px 14px; font-weight: 800;">
+          {% if not summary_attempt.evaluation_complete %}
+            Pending Evaluation
+          {% else %}
+            {{ summary_attempt.earned_points }} out of {{ summary_attempt.possible_points }}
+            {% if opts.show_percentage %} ({{ summary_pct }}%) &middot;
+              <span style="color: {% if summary_passed %}#047857{% else %}#dc2626{% endif %};">{% if summary_passed %}Pass{% else %}Fail{% endif %}</span>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endif %}
+    </table>
+  </div>
+  {% elif show_scores %}
+    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 20px;">Your result has not been published yet.</div>
+  {% else %}
+    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 20px;">Result details are currently hidden by faculty.</div>
+  {% endif %}
+
+  {% if can_review and review_questions %}
+  <div class="review-layout">
+    <div>
       {% for question in review_questions %}
-        <article class="topic-card"><h4>{{ question.prompt }}</h4>
-          <p>Your answer: {{ question.answer|default:"No response" }}</p>
-          <p>{{ question.points_awarded }} / {{ question.points }} points</p>
-          {% if question.correct_options %}<p>Correct option(s): {{ question.correct_options|join:", " }}</p>{% endif %}
-          {% if question.accepted_answers %}<p>Accepted answer(s): {{ question.accepted_answers|join:", " }}</p>{% endif %}
-          {% if question.explanation %}<p>{{ question.explanation }}</p>{% endif %}
-        </article>
+      <div class="review-q-row" id="rev-q-{{ question.sequence }}" data-rev-index="{{ forloop.counter0 }}">
+        <div class="review-q-meta">
+          <div style="font-weight: 900; font-size: 14px; color: #0f172a; margin-bottom: 4px;">Question {{ forloop.counter }}</div>
+          {% if question.section_title %}<div style="color: #6d28d9; font-weight: 700; margin-bottom: 3px;">{{ question.section_title }}</div>{% endif %}
+          <div style="font-weight: 700; margin-bottom: 4px; color: {% if question.q_status == 'correct' %}#15803d{% elif question.q_status == 'incorrect' %}#dc2626{% elif question.q_status == 'partial' %}#ea580c{% elif question.q_status == 'unanswered' %}#a16207{% else %}#475569{% endif %};">
+            {% if question.q_status == 'correct' %}Correct
+            {% elif question.q_status == 'incorrect' %}Incorrect
+            {% elif question.q_status == 'partial' %}Partially correct
+            {% elif question.q_status == 'unanswered' %}Not answered
+            {% elif question.q_status == 'pending' %}Pending evaluation
+            {% endif %}
+          </div>
+          {% if question.points_awarded is not None %}
+            <div>Mark {{ question.points_awarded }} out of {{ question.points }}</div>
+          {% endif %}
+          {% if question.is_flagged %}
+            <div style="margin-top: 6px; color: #6d28d9; font-weight: 700;">⚑ Flagged</div>
+          {% endif %}
+        </div>
+
+        <div>
+          <div class="review-q-body">
+            <div style="font-size: 14.5px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
+              {{ forloop.counter }}. {{ question.prompt|linebreaksbr }}
+            </div>
+            {% if question.image_url %}
+              <div style="margin-bottom: 10px;"><img src="{{ question.image_url }}" alt="Question diagram" style="max-width: 100%; max-height: 260px; border-radius: 6px;"></div>
+            {% endif %}
+
+            {% if question.options %}
+              <div style="font-size: 13.5px; line-height: 1.8; display: flex; flex-direction: column; gap: 6px;">
+                {% for opt in question.options %}
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="{% if question.kind == 'multiple' %}checkbox{% else %}radio{% endif %}" disabled {% if opt.selected %}checked{% endif %} style="width: 16px; height: 16px; margin: 0; padding: 0; flex-shrink: 0;">
+                    <span style="font-weight: 700; min-width: 18px;">{{ opt.letter }}.</span>
+                    <span>{{ opt.text }}</span>
+                    {% if opt.selected and question.q_status == 'correct' %}
+                      <span style="color: #16a34a; font-weight: 900;">✓</span>
+                    {% elif opt.selected and opt.is_correct %}
+                      <span style="color: #16a34a; font-weight: 900;">✓</span>
+                    {% elif opt.selected and question.q_status == 'incorrect' %}
+                      <span style="color: #dc2626; font-weight: 900;">✕</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% elif question.answer is not None %}
+              <div style="background: rgba(255,255,255,0.75); padding: 10px 12px; border-radius: 6px; font-size: 13px;">
+                <strong>Your answer:</strong> {{ question.answer|default:"No response" }}
+              </div>
+            {% endif %}
+          </div>
+
+          {% if question.correct_options or question.accepted_answers or question.explanation or question.feedback %}
+          <div class="review-answer-box">
+            {% if question.correct_options %}
+              <div>The correct answer is: <strong>{{ question.correct_options|join:", " }}</strong></div>
+            {% endif %}
+            {% if question.accepted_answers %}
+              <div>Accepted answer(s): <strong>{{ question.accepted_answers|join:", " }}</strong></div>
+            {% endif %}
+            {% if question.explanation %}
+              <div style="margin-top: 6px;"><strong>Explanation:</strong> {{ question.explanation }}</div>
+            {% endif %}
+            {% if question.feedback %}
+              <div style="margin-top: 6px;"><strong>Teacher Feedback:</strong> {{ question.feedback }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
       {% endfor %}
-    {% elif quiz.review_visibility == 'score_only' %}<p>Answer details are not available for review.</p>
-    {% endif %}
-  </section>
-{% elif show_scores %}<p>Your result has not been published yet.</p>
-{% else %}<p>Result details are currently hidden by faculty.</p>{% endif %}
-{% if quiz.show_attempt_history %}
-  <h2>Attempt history</h2><div class="table-wrap"><table><thead><tr><th>Attempt</th><th>Submitted</th><th>Score</th><th>Evaluation</th></tr></thead><tbody>
-  {% for attempt in attempt_history %}<tr><td>{{ attempt.attempt_number }}</td><td>{{ attempt.submitted_at }}</td><td>{% if show_scores %}{{ attempt.earned_points }} / {{ attempt.possible_points }}{% else %}Hidden{% endif %}</td><td>{% if attempt.evaluation_complete %}Complete{% else %}Awaiting grading{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="4">No completed attempts yet.</td></tr>{% endfor %}
-  </tbody></table></div>
-{% endif %}
+    </div>
+
+    <!-- Sticky Right Review Navigation -->
+    <aside style="position: sticky; top: 20px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px;">
+      <h3 style="margin: 0; font-size: 14px; font-weight: 900; color: #0f172a;">Quiz navigation</h3>
+      <div class="rev-nav-grid">
+        {% for question in review_questions %}
+          <button type="button" class="rev-nav-btn {{ question.q_status }}" onclick="jumpToReview({{ forloop.counter0 }}, '{{ question.sequence }}')">
+            {{ forloop.counter }}
+            <div style="font-size: 9px; line-height: 1;">
+              {% if question.q_status == 'correct' %}✓{% elif question.q_status == 'incorrect' %}✕{% elif question.q_status == 'unanswered' %}•{% elif question.q_status == 'partial' %}◐{% endif %}
+            </div>
+          </button>
+        {% endfor %}
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;">
+        <button type="button" id="toggleReviewPageMode" onclick="toggleReviewMode()" style="background: none; border: none; color: #0284c7; font-weight: 700; cursor: pointer; text-align: left; padding: 0;">Show one page at a time</button>
+        <a href="{% url 'college_001:student_quiz_detail' quiz.id %}" style="color: #0284c7; font-weight: 700; text-decoration: none;">Finish review</a>
+        <a href="{% url 'college_001:student_course' quiz.course_offering_id %}" class="secondary-button" style="text-align: center; margin-top: 6px;">Back to course</a>
+      </div>
+    </aside>
+  </div>
+  {% elif not can_review %}
+    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 20px; font-size: 13.5px; color: #475569;">
+      Review not permitted.
+    </div>
+    <a href="{% url 'college_001:student_course' quiz.course_offering_id %}" class="secondary-button">Back to course</a>
+  {% endif %}
+
+  {% if attempt_history %}
+  <div style="margin-top: 28px;">
+    <h2 style="font-size: 17px; font-weight: 800; color: #0f172a;">Attempt history</h2>
+    <div style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <thead style="background: #f8fafc; border-bottom: 1.5px solid #cbd5e1;">
+          <tr><th style="padding: 9px 12px; text-align: left;">Attempt</th><th style="padding: 9px 12px; text-align: left;">Submitted</th><th style="padding: 9px 12px; text-align: left;">Duration</th><th style="padding: 9px 12px; text-align: left;">Score</th><th style="padding: 9px 12px; text-align: left;">Evaluation</th></tr>
+        </thead>
+        <tbody>
+        {% for attempt in attempt_history %}
+          <tr style="border-top: 1px solid #f1f5f9;">
+            <td style="padding: 9px 12px;">Attempt {{ attempt.attempt_number }}</td>
+            <td style="padding: 9px 12px;">{{ attempt.submitted_at|date:"d M Y, g:i A" }}</td>
+            <td style="padding: 9px 12px;">{{ attempt.duration_display }}</td>
+            <td style="padding: 9px 12px; font-weight: 700;">{% if show_scores %}{{ attempt.earned_points }} / {{ attempt.possible_points }} ({{ attempt.percentage }}%){% else %}Hidden{% endif %}</td>
+            <td style="padding: 9px 12px;">{% if attempt.evaluation_complete %}Complete{% else %}Pending Evaluation{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  let onePerPage = false;
+  function toggleReviewMode() {
+    onePerPage = !onePerPage;
+    const rows = Array.from(document.querySelectorAll('.review-q-row'));
+    rows.forEach((r, idx) => { r.style.display = (onePerPage && idx !== 0) ? 'none' : 'grid'; });
+    document.getElementById('toggleReviewPageMode').textContent = onePerPage ? 'Show all questions' : 'Show one page at a time';
+  }
+  function jumpToReview(idx, seq) {
+    if (onePerPage) {
+      document.querySelectorAll('.review-q-row').forEach((r, i) => { r.style.display = (i === idx) ? 'grid' : 'none'; });
+    } else {
+      const el = document.getElementById('rev-q-' + seq);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+</script>
 {% endblock %}

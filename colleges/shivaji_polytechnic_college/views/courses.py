@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import get_valid_filename
 from django.views.decorators.http import require_POST
 
@@ -22,7 +23,9 @@ from ..models import (
     Semester, StudentProfile, Topic, TopicProgress, Unit,
 )
 from ..permissions import COLLEGE_SESSION_KEY, college_login_required, role_required
-from ..services.academic import parse_student_workbook, create_students
+from ..services.academic import (
+    create_students, parse_student_workbook, sync_semester_offerings_and_enrollments,
+)
 
 
 def _faculty_offering(request, offering_id):
@@ -44,6 +47,7 @@ def _faculty_offering(request, offering_id):
 
 @role_required(CollegeAccount.Role.FACULTY)
 def faculty_courses(request):
+    from ..quizzes.models import Quiz
     faculty = request.college_account
     assignments = FacultyCourseAssignment.objects.filter(
         faculty=faculty, offering__college=request.college, offering__is_active=True
@@ -58,8 +62,10 @@ def faculty_courses(request):
     for c in all_courses:
         c.units_count = Unit.objects.filter(offering=c, is_active=True).count()
         c.resources_count = LearningResource.objects.filter(offering=c).count()
+        c.quizzes_count = Quiz.objects.filter(course_offering=c).count()
         c.students_count = CourseEnrollment.objects.filter(offering=c, is_active=True).count()
-        if c.academic_year and not c.academic_year.is_active:
+        c.is_sem_closed = bool(c.semester and not c.semester.is_open)
+        if (c.academic_year and not c.academic_year.is_active) or c.is_sem_closed:
             archived_courses.append(c)
         else:
             active_courses.append(c)
@@ -76,10 +82,15 @@ def faculty_courses(request):
 def course_builder(request, offering_id):
     offering = _faculty_offering(request, offering_id)
     is_closed_year = bool(offering.academic_year and not offering.academic_year.is_active)
-    if request.method == 'POST' and is_closed_year:
+    is_closed_sem = bool(offering.semester and not offering.semester.is_open)
+    if request.method == 'POST' and (is_closed_year or is_closed_sem):
+        reason = (
+            f'Academic Year "{offering.academic_year.name}"' if is_closed_year
+            else f'Semester "{offering.semester.name}"'
+        )
         messages.error(
             request,
-            f'Academic Year "{offering.academic_year.name}" is closed. This course is archived in read-only mode and cannot be modified.'
+            f'{reason} is closed. This course is archived in read-only mode and cannot be modified.'
         )
         return redirect('college_001:course_builder', offering_id=offering.id)
     action = request.POST.get('action') if request.method == 'POST' else None
@@ -301,38 +312,125 @@ def course_builder(request, offering_id):
             Assignment.objects.filter(id=assignment_id, offering=offering, college=request.college).delete()
             messages.success(request, 'Assignment deleted.')
             return redirect('college_001:course_builder', offering_id=offering.id)
-        if action == 'add_quiz' and not is_closed_year:
-            unit_id = request.POST.get('unit_id')
-            title = request.POST.get('title', '').strip()
-            starts_at = request.POST.get('starts_at')
-            ends_at = request.POST.get('ends_at')
-            duration = request.POST.get('duration_minutes', 60)
-            if unit_id and title:
-                unit = get_object_or_404(Unit, id=unit_id, offering=offering)
-                topic, _ = Topic.objects.get_or_create(
-                    unit=unit,
-                    defaults={'title': unit.title, 'sequence': 1, 'status': Topic.Status.PUBLISHED, 'is_active': True}
-                )
-                from ..quizzes.models import Quiz
-                Quiz.objects.create(
-                    college=request.college,
-                    course_offering=offering,
-                    unit=unit,
-                    topic=topic,
-                    faculty_owner=request.college_account,
-                    title=title,
-                    status=Quiz.Status.PUBLISHED,
-                    starts_at=starts_at or None,
-                    ends_at=ends_at or None,
-                    duration_minutes=int(duration) if duration else 60,
-                )
-                messages.success(request, f'Quiz / Test "{title}" created under {unit.title}.')
+        if action == 'add_quiz':
+            if is_closed_year or is_closed_sem:
+                messages.error(request, 'Cannot create a quiz in a closed semester or archived year.')
                 return redirect('college_001:course_builder', offering_id=offering.id)
-        if action == 'delete_quiz' and not is_closed_year:
+            from datetime import datetime, timedelta
+            from decimal import Decimal, InvalidOperation
+            from ..quizzes.models import Quiz, QuizSection
+            from ..quizzes.services import parse_ampm_datetime
+
+            unit_id = request.POST.get('unit_id')
+            unit = None
+            if unit_id:
+                unit = Unit.objects.filter(id=unit_id, offering=offering).first()
+            if not unit:
+                unit = Unit.objects.filter(offering=offering, is_active=True).order_by('sequence').first()
+            if not unit:
+                unit = Unit.objects.create(
+                    offering=offering, title='Quizzes', sequence=1,
+                    status=Unit.Status.PUBLISHED, is_active=True,
+                )
+            title = request.POST.get('title', '').strip()
+            if not title:
+                messages.error(request, 'Quiz name / title is required.')
+                return redirect('college_001:course_builder', offering_id=offering.id)
+            duration = request.POST.get('duration_minutes', '30')
+            marks_raw = request.POST.get('default_marks', '1')
+            topic, _ = Topic.objects.get_or_create(
+                unit=unit,
+                defaults={'title': unit.title, 'sequence': 1, 'status': Topic.Status.PUBLISHED, 'is_active': True}
+            )
+            now = timezone.now()
+            starts_dt = parse_ampm_datetime(
+                request.POST.get('open_date'),
+                request.POST.get('open_hour'),
+                request.POST.get('open_minute'),
+                request.POST.get('open_ampm'),
+            )
+            if not starts_dt:
+                starts_raw = request.POST.get('starts_at', '').strip()
+                try:
+                    starts_dt = timezone.make_aware(datetime.fromisoformat(starts_raw)) if starts_raw else now
+                except ValueError:
+                    starts_dt = now
+
+            ends_dt = parse_ampm_datetime(
+                request.POST.get('close_date'),
+                request.POST.get('close_hour'),
+                request.POST.get('close_minute'),
+                request.POST.get('close_ampm'),
+            )
+            if not ends_dt:
+                ends_raw = request.POST.get('ends_at', '').strip()
+                try:
+                    ends_dt = timezone.make_aware(datetime.fromisoformat(ends_raw)) if ends_raw else (starts_dt + timedelta(days=7))
+                except ValueError:
+                    ends_dt = starts_dt + timedelta(days=7)
+
+            if ends_dt <= starts_dt:
+                ends_dt = starts_dt + timedelta(hours=2)
+            try:
+                def_marks = Decimal(str(marks_raw))
+                if def_marks <= 0:
+                    def_marks = Decimal('1')
+            except (InvalidOperation, ValueError):
+                def_marks = Decimal('1')
+            try:
+                pass_pct = Decimal(str(request.POST.get('passing_percentage', '40') or '40'))
+                if pass_pct < 0 or pass_pct > 100:
+                    pass_pct = Decimal('40')
+            except (InvalidOperation, ValueError):
+                pass_pct = Decimal('40')
+            att_limit_raw = request.POST.get('attempt_limit', '1')
+            att_limit = int(att_limit_raw) if str(att_limit_raw).isdigit() else 1
+            review_vis = request.POST.get('review_visibility')
+            if review_vis not in (
+                Quiz.Review.AFTER_CLOSE, Quiz.Review.HIDDEN,
+                Quiz.Review.IMMEDIATE, Quiz.Review.AFTER_PUBLICATION,
+            ):
+                review_vis = Quiz.Review.AFTER_CLOSE
+            q_per_page_raw = request.POST.get('questions_per_page', '1')
+            q_per_page = int(q_per_page_raw) if str(q_per_page_raw).isdigit() else 1
+
+            new_quiz = Quiz.objects.create(
+                college=request.college,
+                course_offering=offering,
+                unit=unit,
+                topic=topic,
+                faculty_owner=request.college_account,
+                title=title,
+                status=Quiz.Status.DRAFT,
+                starts_at=starts_dt,
+                ends_at=ends_dt,
+                duration_minutes=max(1, int(duration)) if str(duration).isdigit() else 30,
+                attempt_limit=att_limit,
+                default_marks=def_marks,
+                passing_percentage=pass_pct,
+                review_visibility=review_vis,
+                shuffle_questions=('shuffle_questions' in request.POST),
+                shuffle_options=False,
+                questions_per_page=q_per_page,
+            )
+            QuizSection.objects.create(
+                quiz=new_quiz, title='Questions', sequence=1,
+                marks_per_question=def_marks,
+            )
+            messages.success(request, f'Quiz "{title}" created under {unit.title}. Add your MCQ questions below and publish.')
+            return redirect('college_001:quiz_questions_manage', quiz_id=new_quiz.id)
+        if action == 'delete_quiz' and not (is_closed_year or is_closed_sem):
             from ..quizzes.models import Quiz
             quiz_id = request.POST.get('quiz_id')
-            Quiz.objects.filter(id=quiz_id, course_offering=offering, college=request.college).delete()
-            messages.success(request, 'Quiz deleted.')
+            q_obj = Quiz.objects.filter(id=quiz_id, course_offering=offering, college=request.college).first()
+            if q_obj:
+                if q_obj.attempts.exists():
+                    q_obj.status = Quiz.Status.ARCHIVED
+                    q_obj.save(update_fields=['status', 'updated_at'])
+                    messages.info(request, f'Quiz "{q_obj.title}" has student attempts and was archived instead of deleted.')
+                else:
+                    q_obj.delete()
+                    messages.success(request, 'Quiz deleted.')
             return redirect('college_001:course_builder', offering_id=offering.id)
         if action == 'edit_resource':
             resource_form = ResourceForm(
@@ -432,6 +530,8 @@ def course_builder(request, offering_id):
         'units': units, 'resources': resources, 'unit_form': unit_form,
         'topic_form': topic_form, 'resource_form': resource_form,
         'course_form': course_form, 'is_closed_year': is_closed_year,
+        'is_closed_sem': is_closed_sem,
+        'is_read_only': (is_closed_year or is_closed_sem),
         'enrolled_students': enrolled_students,
         'divisions': divisions,
     })
@@ -477,15 +577,26 @@ def _available_resource_queryset(offering, now=None):
 @role_required(CollegeAccount.Role.STUDENT)
 def student_courses(request):
     profile = get_object_or_404(
-        StudentProfile, account=request.college_account, account__college=request.college
+        StudentProfile.objects.select_related('semester', 'program_class', 'department', 'academic_year'),
+        account=request.college_account, account__college=request.college,
     )
-    # Check open semester for this student's department
-    open_sem = Semester.objects.filter(
-        college=request.college,
-        program_class__program__department=profile.department,
-        is_open=True,
-        is_active=True,
-    ).first()
+    # Keep student's assigned semester if it is open & active; otherwise resolve an open one
+    if profile.semester and profile.semester.is_open and profile.semester.is_active:
+        open_sem = profile.semester
+    else:
+        open_sem = Semester.objects.filter(
+            college=request.college,
+            program_class=profile.program_class,
+            is_open=True,
+            is_active=True,
+        ).first()
+        if not open_sem and profile.department:
+            open_sem = Semester.objects.filter(
+                college=request.college,
+                program_class__program__department=profile.department,
+                is_open=True,
+                is_active=True,
+            ).first()
 
     if not open_sem:
         return render(request, 'shivaji_polytechnic_college/student/semester_closed.html', {
@@ -498,6 +609,11 @@ def student_courses(request):
         profile.semester = open_sem
         profile.program_class = open_sem.program_class
         profile.save(update_fields=['semester', 'program_class'])
+
+    sync_semester_offerings_and_enrollments(
+        request.college, profile.department, open_sem, profile.academic_year,
+        student_profile=profile,
+    )
 
     enrollments = CourseEnrollment.objects.filter(
         Q(student_profile=profile) | Q(student_profile__isnull=True, student_id=profile.account_id),
@@ -590,7 +706,8 @@ def student_course(request, offering_id):
         ).select_related('topic').order_by('created_at'))
 
         unit_quizzes = list(Quiz.objects.filter(
-            course_offering=offering, unit=unit, status=Quiz.Status.PUBLISHED
+            course_offering=offering, unit=unit,
+            status__in=(Quiz.Status.PUBLISHED, Quiz.Status.SCHEDULED),
         ).order_by('starts_at', 'created_at'))
 
         unit_assignments = list(Assignment.objects.filter(

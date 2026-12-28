@@ -1,10 +1,29 @@
 {% extends "shivaji_polytechnic_college/base.html" %}
 {% block content %}
-<p class="eyebrow">Your saved learning</p><h1>Bookmarks</h1>
-<div class="resource-grid">{% for item in bookmarks %}
-  <article class="resource-card"><span class="resource-type">{{ item.resource.offering.code }}</span>
-    <h2>{{ item.resource.title }}</h2><p>{{ item.resource.offering.title }}</p>
-    <a class="primary-button" href="{% url 'college_001:learning_viewer' item.resource.id %}">Open resource</a>
-  </article>
-{% empty %}<p>No available bookmarked resources.</p>{% endfor %}</div>
+<div class="workspace-shell">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">Saved Learning</p>
+      <h1>Bookmarks</h1>
+      <p class="subtitle">Quick access to bookmarked lecture notes, slides, and Google Drive files.</p>
+    </div>
+  </header>
+
+  <div class="resource-grid">
+  {% for item in bookmarks %}
+    <article class="resource-card cms-card-hover" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+      <div>
+        <span class="cms-pill cms-pill-primary" style="margin-bottom:8px;">{{ item.resource.offering.code }}</span>
+        <h2 style="font-size:17px; margin:0 0 6px 0;">{{ item.resource.title }}</h2>
+        <p class="help" style="margin:0;">{{ item.resource.offering.title }}</p>
+      </div>
+      <a class="primary-button" href="{% url 'college_001:learning_viewer' item.resource.id %}" style="width:100%;">Open Resource &rarr;</a>
+    </article>
+  {% empty %}
+    <div class="cms-empty-state" style="grid-column:1 / -1;">
+      <p style="margin:0;">No bookmarked resources saved yet.</p>
+    </div>
+  {% endfor %}
+  </div>
+</div>
 {% endblock %}

@@ -1,6 +1,8 @@
+from types import SimpleNamespace
+
+from django.core.cache import cache
 from django.http import HttpResponseNotFound
 from django.urls import get_script_prefix, get_urlconf, set_script_prefix, set_urlconf
-from django.utils.text import slugify
 
 from config.tenant_context import (
     CollegeTenant,
@@ -11,6 +13,26 @@ from config.tenant_context import (
     set_current_tenant,
 )
 from .models import CollegeRegistry
+from .signals import TENANT_SLUG_CACHE_KEY
+
+
+def _get_cached_college_by_slug(requested_slug: str):
+    """Resolve an active CollegeRegistry record via cache to eliminate per-request scans."""
+    slug_map = cache.get(TENANT_SLUG_CACHE_KEY)
+    if slug_map is None:
+        slug_map = {}
+        for item in CollegeRegistry.objects.filter(is_active=True).only(
+            'college_id', 'name', 'db_name', 'database_path'
+        ):
+            slug_map[college_url_slug(item.name)] = {
+                'college_id': item.college_id,
+                'name': item.name,
+                'db_name': item.db_name,
+                'database_path': item.database_path,
+            }
+        cache.set(TENANT_SLUG_CACHE_KEY, slug_map, 300)
+    data = slug_map.get(requested_slug)
+    return SimpleNamespace(**data) if data else None
 
 
 class CollegeTenantMiddleware:
@@ -23,15 +45,7 @@ class CollegeTenantMiddleware:
         if not requested_slug:
             return self.get_response(request)
 
-        college = next(
-            (
-                item for item in CollegeRegistry.objects.filter(is_active=True).only(
-                    'college_id', 'name', 'db_name'
-                )
-                if college_url_slug(item.name) == requested_slug
-            ),
-            None,
-        )
+        college = _get_cached_college_by_slug(requested_slug)
         if college is None:
             return self.get_response(request)
 

@@ -25,7 +25,9 @@
   <div class="verify-box">
     {% if result.found %}
       {% if result.is_valid %}
-        <div class="icon valid">&#x2714;</div>
+        <div class="icon valid" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
         <span class="badge badge-success">Official Verified Credential</span>
         <h1>Authentic Certificate</h1>
         <p>This certificate was officially issued by {{ result.college_name }}.</p>
@@ -57,7 +59,9 @@
           </tr>
         </table>
       {% else %}
-        <div class="icon invalid">&#x26A0;</div>
+        <div class="icon invalid" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
         <span class="badge badge-danger">Revoked / Suspended</span>
         <h1>Certificate Invalid</h1>
         <p>This certificate has been revoked or requires administrative verification.</p>
@@ -66,14 +70,16 @@
         {% endif %}
       {% endif %}
     {% else %}
-      <div class="icon invalid">&#x2716;</div>
+      <div class="icon invalid" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
       <span class="badge badge-danger">Not Found</span>
       <h1>Certificate Not Found</h1>
       <p>No verified certificate matches verification code: <code>{{ identifier }}</code>.</p>
     {% endif %}
 
     <div class="footer">
-      Powered by Rise LMS Official Academic Verification Engine &bull; {{ result.college_name|default:"Shivaji Polytechnic College" }}
+      Powered by Rise LMS Official Academic Verification Engine &bull; {{ result.college_name|default:"Institutional Portal" }}
     </div>
   </div>
 </body>

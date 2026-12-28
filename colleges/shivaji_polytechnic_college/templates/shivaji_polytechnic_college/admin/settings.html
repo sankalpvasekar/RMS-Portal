@@ -1,31 +1,34 @@
 {% extends 'shivaji_polytechnic_college/base.html' %}
-
 {% block content %}
-<div class="workspace-shell">
+<div class="workspace-shell" style="max-width: 720px;">
   <div class="workspace-header">
     <div>
-      <span class="badge">College Administration</span>
-      <h1>College Settings & Profile</h1>
-      <p class="subtitle">Institutional branding and configuration for {{ college.name }}</p>
+      <p class="eyebrow">College Administration</p>
+      <h1>College Settings &amp; Profile</h1>
+      <p class="subtitle">Institutional branding and portal details for {{ college.name }}</p>
     </div>
+    <a href="{% url 'college_001:dashboard' %}" class="secondary-button">Back to Dashboard</a>
   </div>
 
-  <div class="card" style="max-width: 650px; width: 100%; box-sizing: border-box;">
-    <h2>Institutional Profile</h2>
-    <form method="post" style="width: 100%; box-sizing: border-box;">
+  <div class="card">
+    <div class="card-header">
+      <h2>Institutional Profile</h2>
+      <span class="cms-pill cms-pill-primary">Verified Institution</span>
+    </div>
+    <form method="post">
       {% csrf_token %}
-      <div style="display: flex; flex-direction: column; gap: 16px; width: 100%; box-sizing: border-box;">
-        <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
-          <strong>College Identifier (Fixed)</strong>
-          <input type="text" value="{{ college.college_id }}" disabled style="width: 100%; max-width: 100%; box-sizing: border-box; padding: 8px 12px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px;">
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
-          <strong>Official College / Institute Name</strong>
-          <input type="text" name="name" value="{{ college.name }}" required style="width: 100%; max-width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px;">
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <label for="collegeIdInput">College Identifier (Fixed)</label>
+          <input id="collegeIdInput" type="text" value="{{ college.college_id }}" disabled style="background:#f1f5f9; color:var(--ink-muted);">
         </div>
 
         <div>
+          <label for="collegeNameInput">Official College / Institute Name</label>
+          <input id="collegeNameInput" type="text" name="name" value="{{ college.name }}" required>
+        </div>
+
+        <div style="padding-top:4px;">
           <button type="submit" class="primary-button">Update College Profile</button>
         </div>
       </div>
