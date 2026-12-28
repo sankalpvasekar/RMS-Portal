@@ -30,6 +30,7 @@ from ..services.academic import (
     create_students,
     ensure_department_semesters,
     ensure_subject_offering,
+    ensure_subject_offerings,
     list_division_students,
     list_roll_forward_sources,
     normalize_division_name,
