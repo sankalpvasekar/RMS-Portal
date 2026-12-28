@@ -467,21 +467,27 @@ def ensure_subject_offerings(
     has_pr = getattr(subject, 'has_practical', False)
 
     if has_th:
-        th_code = subject.code
         th_title = subject.name if not has_pr else f"{subject.name} (Theory)"
+        existing_th = CourseOffering.objects.filter(
+            college=college, subject=subject, semester=semester,
+        ).exclude(code__contains='-PR').first()
+        code_th = existing_th.code if existing_th else _unique_offering_code(college, subject.code, academic_year)
         off_th = _get_or_create_single_offering(
             college, subject, semester, academic_year,
-            code=th_code, title=th_title,
+            code=code_th, title=th_title,
             faculty_owner_id=faculty_owner_id_th or 0, assigned_by=assigned_by
         )
         offerings.append(off_th)
 
     if has_pr:
-        pr_code = f"{subject.code}-PR"
         pr_title = f"{subject.name} (Practical)"
+        existing_pr = CourseOffering.objects.filter(
+            college=college, subject=subject, semester=semester, code__contains='-PR'
+        ).first()
+        code_pr = existing_pr.code if existing_pr else _unique_offering_code(college, f"{subject.code}-PR", academic_year)
         off_pr = _get_or_create_single_offering(
             college, subject, semester, academic_year,
-            code=pr_code, title=pr_title,
+            code=code_pr, title=pr_title,
             faculty_owner_id=faculty_owner_id_pr or faculty_owner_id_th or 0, assigned_by=assigned_by
         )
         offerings.append(off_pr)
